@@ -1,5 +1,7 @@
 # Deployment Guide — Land Type Classification (GitHub + Streamlit Community Cloud)
 
+For Land Intelligence V2, follow the [current setup and deployment steps](README.md#running-the-web-application). V2 includes two additional RGB checkpoints under `Web_App/checkpoints/v2/` as regular Git files. The guide below documents the original `feature/final-project` release.
+
 **Project:** DEPI graduation project, Land Type Classification Using Deep Learning and Satellite Imagery  
 **GitHub repository:** https://github.com/nhahub/NHA-5-305  
 **Prepared branch:** `feature/final-project`  

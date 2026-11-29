@@ -7,3 +7,4 @@ torchvision==0.25.0+cpu
 numpy>=1.26,<3
 Pillow>=10,<13
 rasterio>=1.4,<2
+requests>=2.32,<3

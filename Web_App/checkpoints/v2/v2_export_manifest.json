@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "models": [
+    {
+      "name": "resnet50_11class_rgb",
+      "filename": "best.pth",
+      "sha256": "c96faeb2260903406554af3538a86fd4355ebb5e988c7bd10cda5a2702c2a909",
+      "task": "classification",
+      "architecture": "resnet50",
+      "input_channels": 3,
+      "num_classes": 11,
+      "dataset_fingerprint": "f9f53ba764bfd22f0ed9364ac261cf766fd2622d0294fea0d79b8099ac16d564"
+    },
+    {
+      "name": "efficientnet_b0_11class_rgb",
+      "filename": "best.pth",
+      "sha256": "eb90d03300a1b9d8559ba97ac4bd6ce3e5c422694358646db5a8cf49392100ab",
+      "task": "classification",
+      "architecture": "efficientnet_b0",
+      "input_channels": 3,
+      "num_classes": 11,
+      "dataset_fingerprint": "f9f53ba764bfd22f0ed9364ac261cf766fd2622d0294fea0d79b8099ac16d564"
+    }
+  ]
+}
