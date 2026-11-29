@@ -12,11 +12,17 @@ streamlit run Web_App/app.py
 
 For Streamlit Community Cloud, use **`Web_App/app.py`** as the entrypoint and **Python 3.11**.
 
-The three trained model checkpoints are committed directly to the repository as regular Git binary files. **Git LFS is not required.**
+The RGB V2 checkpoints and their Colab export metadata are in `checkpoints/v2/`. The 13-band checkpoint is in `checkpoints/`.
 
 Training data and the research notebook are **not required** to run the web application.
 
-RGB input: JPG/PNG. 13-band multispectral input: authentic, compatible GeoTIFF with verified order/scaling. Predictions are limited to 10 EuroSAT classes; softmax scores are not calibrated probabilities.
+The RGB models accept JPG and PNG and predict 11 classes, including `DesertBareLand`. The 13-band model accepts compatible GeoTIFFs with verified band order and scaling and predicts the 10 EuroSAT classes. Prediction scores are uncalibrated softmax values.
+
+## Classify a location
+
+Paste a Google Maps pin link or `latitude, longitude` into **Classify a Location**. Choose the width of a square centered on that point and select one or both RGB models. An internet connection is required for the [Earth Search catalog](https://github.com/Element84/earth-search) and the [Sentinel-2 image files](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
+
+The default square is 640 × 640 m, one 64 × 64 pixel patch at 10 m resolution. Larger squares are classified in tiles of that size. Each model reports its most common class and the share of classified tiles per class. The preview includes the acquisition date, source scene, and number of tiles classified. Model accuracy on this location workflow has yet to be measured on a dedicated test set.
 
 
 ## Batch classification and Smart Review
@@ -43,5 +49,3 @@ interpretation, and operating instructions.
 
 **Important:** agreement does not establish correctness. Softmax scores are
 uncalibrated and optional thresholds are review heuristics, not guarantees.
-
-Verification details: see [`../SMART_REVIEW_VERIFICATION.md`](../SMART_REVIEW_VERIFICATION.md).

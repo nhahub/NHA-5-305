@@ -10,14 +10,13 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import numpy as np
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
 from PIL import Image
-from torchvision import models, transforms
+
+if TYPE_CHECKING:
+    import torch
+    from torch import nn
 
 ROOT = Path(__file__).resolve().parent
 CHECKPOINT_DIR = ROOT / "checkpoints"
@@ -27,14 +26,11 @@ MODEL_RGB_RESNET = "ResNet50 RGB"
 MODEL_RGB_EFFICIENT = "EfficientNet-B0 RGB"
 MODEL_MS = "ResNet50 Multispectral"
 EXPECTED_MODELS = (MODEL_RGB_RESNET, MODEL_RGB_EFFICIENT, MODEL_MS)
+RGB_V2_ARCHITECTURES = {MODEL_RGB_RESNET: "resnet50", MODEL_RGB_EFFICIENT: "efficientnet_b0"}
 BAND_ORDER = (
     "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08",
     "B09", "B10", "B11", "B12", "B8A",
 )
-
-# Limit PyTorch to the modest CPU allocation available on free hosting.
-torch.set_num_threads(max(1, min(2, os.cpu_count() or 1)))
-
 
 @lru_cache(maxsize=1)
 def get_manifest() -> dict[str, Any]:
@@ -44,7 +40,60 @@ def get_manifest() -> dict[str, Any]:
         raise ValueError("deployment_manifest.json is missing its models section")
     if set(manifest["models"]) != set(EXPECTED_MODELS):
         raise ValueError("The manifest must contain exactly the three trained EuroSAT models")
-    return manifest
+    release_dir = CHECKPOINT_DIR / "v2"
+    export_path = release_dir / "v2_export_manifest.json"
+    if not export_path.is_file():
+        return manifest
+    return apply_rgb_v2_release(manifest, release_dir, export_path)
+
+
+def apply_rgb_v2_release(manifest: dict[str, Any], release_dir: Path, export_path: Path) -> dict[str, Any]:
+    export = json.loads(export_path.read_text(encoding="utf-8"))
+    rows = export.get("models", [])
+    expected = set(RGB_V2_ARCHITECTURES.values())
+    if export.get("format_version") != 3 or len(rows) != len(expected):
+        raise ValueError("Expected an RGB V2 export manifest with two models")
+    records = {row["architecture"]: row for row in rows}
+    if set(records) != expected:
+        raise ValueError("RGB V2 export must contain ResNet50 and EfficientNet-B0")
+    fingerprints = {row.get("dataset_fingerprint") for row in rows}
+    if len(fingerprints) != 1 or not re.fullmatch(r"[0-9a-f]{64}", str(next(iter(fingerprints)))):
+        raise ValueError("RGB V2 weights must come from the same dataset export")
+
+    summary = json.loads((release_dir / "rgb_test_summary.json").read_text(encoding="utf-8"))
+    if set(summary) != expected:
+        raise ValueError("The test summary must cover both exported RGB models")
+    classes = [*manifest["classes"], "DesertBareLand"]
+    metrics = [row for row in manifest.get("metrics", []) if row["Model"] == MODEL_MS]
+    for label, architecture in RGB_V2_ARCHITECTURES.items():
+        record = records[architecture]
+        model_folder = f"{architecture}_11class_rgb"
+        if (
+            record.get("name") != model_folder
+            or record.get("filename") != "best.pth"
+            or record.get("task") != "classification"
+            or record.get("input_channels") != 3
+            or record.get("num_classes") != len(classes)
+            or not re.fullmatch(r"[0-9a-f]{64}", str(record.get("sha256")))
+        ):
+            raise ValueError(f"Invalid RGB V2 export entry for {label}")
+        if not (release_dir / model_folder / "best.pth").is_file():
+            raise FileNotFoundError(f"RGB V2 checkpoint missing: {model_folder}/best.pth")
+
+        evaluation = summary[architecture]
+        test_images = int(evaluation["classification_report"]["macro avg"]["support"])
+        accuracy, macro_f1 = (float(evaluation[key]) for key in ("test_accuracy", "macro_f1"))
+        if test_images < 1 or not (0 <= accuracy <= 1 and 0 <= macro_f1 <= 1):
+            raise ValueError(f"Invalid RGB V2 evaluation metrics for {label}")
+        manifest["models"][label] = {
+            **record, "class_names": classes, "image_size": 224, "release": "rgb_v2",
+        }
+        metrics.append({
+            "Model": label, "Test images": test_images,
+            "Test accuracy": accuracy, "Macro F1": macro_f1,
+        })
+
+    return {**manifest, "classes": classes, "metrics": metrics, "rgb_release": "V2"}
 
 
 def sha256_file(path: Path) -> str:
@@ -62,9 +111,12 @@ def model_info(model_label: str) -> dict[str, Any]:
 
 
 def checkpoint_path(model_label: str) -> Path:
-    filename = model_info(model_label).get("filename")
+    details = model_info(model_label)
+    filename = details.get("filename")
     if not isinstance(filename, str) or filename != Path(filename).name:
         raise ValueError("Invalid checkpoint filename in manifest")
+    if details.get("release") == "rgb_v2":
+        return CHECKPOINT_DIR / "v2" / details["name"] / filename
     return CHECKPOINT_DIR / filename
 
 
@@ -79,6 +131,9 @@ def validate_checkpoint_file(model_label: str) -> Path:
 
 
 def build_model(architecture: str, input_channels: int, num_classes: int) -> nn.Module:
+    from torch import nn
+    from torchvision import models
+
     if architecture == "resnet50" and input_channels == 3:
         model = models.resnet50(weights=None)
         model.fc = nn.Linear(model.fc.in_features, num_classes)
@@ -102,6 +157,10 @@ def build_model(architecture: str, input_channels: int, num_classes: int) -> nn.
 def load_model(model_label: str) -> tuple[nn.Module, dict[str, Any]]:
     """Verify SHA256 and lazily load one CPU model at a time (low-memory hosting)."""
     path = validate_checkpoint_file(model_label)
+    import torch
+
+    # Keep home-page rendering independent of PyTorch startup.
+    torch.set_num_threads(max(1, min(2, os.cpu_count() or 1)))
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     info = model_info(model_label)
     for key in ("architecture", "input_channels", "image_size", "class_names", "model_state_dict"):
@@ -110,10 +169,15 @@ def load_model(model_label: str) -> tuple[nn.Module, dict[str, Any]]:
     for key in ("architecture", "input_channels", "image_size"):
         if checkpoint[key] != info[key]:
             raise ValueError(f"Manifest/checkpoint mismatch in {key}")
-    if list(checkpoint["class_names"]) != list(get_manifest()["classes"]):
+    if list(checkpoint["class_names"]) != list(info["class_names"]):
         raise ValueError("Class label order differs from verified training run")
-    if len(checkpoint["class_names"]) != 10:
-        raise ValueError("Expected ten EuroSAT classes")
+    if info.get("release") == "rgb_v2":
+        for key in ("format_version", "task", "num_classes", "dataset_fingerprint"):
+            expected = 3 if key == "format_version" else info[key]
+            if checkpoint.get(key) != expected:
+                raise ValueError(f"RGB V2 checkpoint mismatch in {key}")
+    elif len(checkpoint["class_names"]) != 10:
+        raise ValueError("Expected ten EuroSAT classes for this checkpoint")
     if int(checkpoint["input_channels"]) == 13:
         if list(checkpoint.get("band_order", [])) != list(BAND_ORDER):
             raise ValueError("The multispectral band order differs from the training contract")
@@ -146,6 +210,8 @@ def preprocess_rgb(image: Image.Image, checkpoint: dict[str, Any]) -> torch.Tens
         raise ValueError("Image is too large; please use a satellite patch")
     if int(checkpoint["input_channels"]) != 3:
         raise ValueError("Selected model needs a 13-band TIFF, not an RGB image")
+    from torchvision import transforms
+
     # Exact eval preprocessing from final notebook (including PIL Resize interpolation).
     pipeline = transforms.Compose([
         transforms.Resize((int(checkpoint["image_size"]), int(checkpoint["image_size"]))),
@@ -179,7 +245,11 @@ def preprocess_ms(tiff_path: str | Path, checkpoint: dict[str, Any], *,
     if file_path.stat().st_size > 200 * 1024 * 1024:
         raise ValueError("TIFF is too large; upload a small satellite patch")
 
+    import numpy as np
     import rasterio
+    import torch
+    from torch.nn import functional as F
+
     with rasterio.open(file_path) as src:
         if src.count != 13:
             raise ValueError(f"Expected exactly 13 spectral bands; received {src.count}")
@@ -229,6 +299,8 @@ def preprocess_ms(tiff_path: str | Path, checkpoint: dict[str, Any], *,
 
 def predict_tensors(model: nn.Module, checkpoint: dict[str, Any], tensors: torch.Tensor) -> list[dict[str, Any]]:
     """Run a real tensor batch using the same checkpoint and score contract as single-image inference."""
+    import torch
+
     channels = int(checkpoint["input_channels"])
     size = int(checkpoint["image_size"])
     if tensors.ndim != 4 or tensors.shape[0] < 1 or tuple(tensors.shape[1:]) != (channels, size, size):

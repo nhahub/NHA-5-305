@@ -29,6 +29,7 @@ class FakeStreamlit(types.ModuleType):
         self.events = []
         self.session_state = {}  # Streamlit Session State mock for Batch UI
         self.radio_values = {}
+        self.session_state = {}
         self.submit_labels = set()
         self.cache_data = lambda **kwargs: (lambda f: f)
 
@@ -97,7 +98,10 @@ class CheckpointAndFrontendTests(unittest.TestCase):
             self.assertEqual(inf.sha256_file(inf.validate_checkpoint_file(name)),
                              inf.model_info(name)["sha256"])
             model, ckpt = inf.load_model(name)
-            self.assertEqual(len(ckpt["class_names"]), 10)
+            expected_count = 11 if name != inf.MODEL_MS and inf.get_manifest().get("rgb_release") == "V2" else 10
+            self.assertEqual(len(ckpt["class_names"]), expected_count)
+            self.assertEqual(ckpt["class_names"], inf.model_info(name)["class_names"])
+            self.assertEqual("DesertBareLand" in ckpt["class_names"], expected_count == 11)
             self.assertFalse(model.training)
             self.assertNotIn("model_state_dict", ckpt, "Duplicated tensors should be released to save cloud RAM")
         # Cache only the most recently requested model.
@@ -153,9 +157,9 @@ class CheckpointAndFrontendTests(unittest.TestCase):
             app.main()
             tabs = [event for event in fake.events if event[0] == "tabs"]
             self.assertEqual(len(tabs), 1)
-            self.assertEqual(len(tabs[0][1][0]), 4)
+            self.assertEqual(len(tabs[0][1][0]), 5)
             self.assertEqual(sum(1 for name, _ in fake.events if name == "file_uploader"), 3)
-            self.assertEqual(sum(1 for name, _ in fake.events if name == "form_submit_button"), 3)
+            self.assertEqual(sum(1 for name, _ in fake.events if name == "form_submit_button"), 4)
             buf = io.BytesIO()
             self.rgb.save(buf, format="PNG")
             loaded = app.load_rgb_upload(Upload("satellite.png", buf.getvalue()))

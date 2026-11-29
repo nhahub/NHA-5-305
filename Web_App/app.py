@@ -17,6 +17,7 @@ import streamlit as st
 
 from batch_inference import MAX_IMAGES, classify_rgb_batch, classify_rgb_batch_comparison
 from batch_analytics import results_to_csv, summary_to_csv, summarize_results
+from location_tab import render_location_tab
 from smart_review import (
     comparison_results_to_csv,
     review_queue_to_csv,
@@ -37,6 +38,7 @@ RGB_MAX_SIZE = 10 * 1024 * 1024
 MS_MAX_SIZE = 25 * 1024 * 1024
 
 CLASS_DESCRIPTIONS = {
+    "DesertBareLand": "Desert or bare land / صحراء أو أرض جرداء",
     "AnnualCrop": "Annual cropland / محاصيل سنوية",
     "Forest": "Forest / غابات",
     "HerbaceousVegetation": "Herbaceous vegetation / نباتات عشبية",
@@ -118,9 +120,11 @@ def model_details(name: str) -> None:
     metrics = metrics_by_model().get(name, {})
     with st.expander("Model information and benchmark", expanded=False):
         st.write(f"**Architecture:** {info['architecture']}")
+        st.write(f"**Classes:** {len(info['class_names'])}")
         st.write(f"**Input:** {info['input_channels']} channels, {info['image_size']} × {info['image_size']} after preprocessing")
         if metrics:
-            st.write(f"**Held-out EuroSAT accuracy:** {100 * float(metrics['Test accuracy']):.2f}% on {int(metrics['Test images']):,} images")
+            benchmark = "EuroSAT + DesertBareLand" if info.get("release") == "rgb_v2" else "EuroSAT"
+            st.write(f"**Held-out accuracy ({benchmark}):** {100 * float(metrics['Test accuracy']):.2f}% on {int(metrics['Test images']):,} images")
             st.write(f"**Macro F1:** {100 * float(metrics['Macro F1']):.2f}%")
         st.caption("Benchmarks from the final trained run, not a measurement of this uploaded image.")
 
@@ -144,9 +148,10 @@ def main() -> None:
     """, unsafe_allow_html=True)
 
     manifest = get_manifest()
+    rgb_v2 = manifest.get("rgb_release") == "V2"
     with st.sidebar:
         st.markdown("### 🛰️ Satellite AI")
-        st.caption("EuroSAT land-cover classification")
+        st.caption("Satellite land-cover classification")
         st.divider()
         st.markdown("**Three trained models**")
         for model_name in (MODEL_RGB_RESNET, MODEL_RGB_EFFICIENT, MODEL_MS):
@@ -155,9 +160,13 @@ def main() -> None:
                 st.write(f"{model_name}: **{100 * float(row['Test accuracy']):.2f}%**")
         st.divider()
         st.markdown("**Training dataset**")
-        st.write("EuroSAT · 27,000 images · 10 classes")
-        st.write("Train: 18,900 · Validation: 4,050 · Test: 4,050")
-        st.caption(f"Run: {manifest.get('run_id', 'unknown')}")
+        if rgb_v2:
+            st.write("RGB V2 · EuroSAT + DesertBareLand · 11 classes")
+            st.write("13-band model · EuroSAT · 10 classes")
+        else:
+            st.write("EuroSAT · 27,000 images · 10 classes")
+            st.write("Train: 18,900 · Validation: 4,050 · Test: 4,050")
+            st.caption(f"Run: {manifest.get('run_id', 'unknown')}")
         st.divider()
         st.caption("Inference-only web app. No retraining or satellite data download occurs here.")
 
@@ -168,7 +177,8 @@ def main() -> None:
         'ارفع صورة قمر صناعي لمعرفة نوع الأرض.</div>', unsafe_allow_html=True
     )
 
-    tab_rgb, tab_batch, tab_ms, tab_guide = st.tabs([
+    tab_location, tab_rgb, tab_batch, tab_ms, tab_guide = st.tabs([
+        "Classify a Location",
         "📷 RGB Image (JPG / PNG)",
         "📚 Batch Classification & Analytics",
         "🛰️ Multispectral (13-band TIFF)",
@@ -201,6 +211,9 @@ def main() -> None:
                     st.error(f"Could not classify image: {exc}")
             else:
                 st.info("Upload an RGB satellite image and press **Classify Image** to see the prediction.")
+
+    with tab_location:
+        render_location_tab(display_prediction)
 
     with tab_batch:
         st.subheader("Batch RGB classification & analytics")
@@ -495,16 +508,24 @@ def main() -> None:
     with tab_guide:
         st.subheader("What does this model recognize?")
         grid = st.columns(2)
-        for i, (name, caption) in enumerate(CLASS_DESCRIPTIONS.items()):
+        for i, name in enumerate(manifest["classes"]):
+            caption = CLASS_DESCRIPTIONS[name]
             grid[i % 2].write(f"**{name}** — {caption.split(' / ')[-1]}")
         st.divider()
         st.markdown("**Important limitations**")
-        st.write("- `Desert` is **not** one of the 10 classes. Unknown land types can be forced into a known category.")
-        st.write("- These results use an image-level stratified EuroSAT test split, **not** an independent geographic holdout.")
+        if rgb_v2:
+            st.write("- DesertBareLand is available with the RGB models. The 13-band model predicts the 10 EuroSAT classes.")
+            st.write("- DesertBareLand test images come from held-out source scenes. EuroSAT uses the original image-level split.")
+        else:
+            st.write("- The models predict the 10 EuroSAT classes. Unknown land types can be forced into a known category.")
+            st.write("- EuroSAT results use an image-level stratified test split.")
         st.write("- RGB inputs use ImageNet normalization and 224×224 resizing; the 13-band model uses training-only band statistics saved in its checkpoint.")
         st.write("- An external 13-band TIFF might have a different band order, missing B10, or a different radiometric scale; do not assume compatibility.")
         st.write("- The percentages shown with predictions are uncalibrated softmax scores, not guarantees of correctness.")
-        st.caption("Source: final_run_audit.json and deployment_manifest.json from the executed graduation-project notebook.")
+        if rgb_v2:
+            st.caption("RGB results come from the Colab V2 test summary. The 13-band results come from the EuroSAT deployment manifest.")
+        else:
+            st.caption("Source: final_run_audit.json and deployment_manifest.json from the executed graduation-project notebook.")
 
     st.divider()
     st.caption("Graduation Project · Land Type Classification Using Deep Learning and Satellite Imagery · Powered by PyTorch and Streamlit")

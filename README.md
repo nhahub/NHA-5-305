@@ -1,4 +1,4 @@
-# 🛰️ Land Type Classification Using Deep Learning and Satellite Imagery
+#  Land Type Classification Using Deep Learning and Satellite Imagery
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-ee4c2c)](https://pytorch.org/)
@@ -8,6 +8,26 @@
 > **Graduation Project** — End-to-end land-cover classification from satellite imagery: dataset exploration, transfer learning, reproducible evaluation, interpretability, verified checkpoints, and a deployable Streamlit web application.
 
 **Live demo:** _Add the actual `https://...streamlit.app` URL here after deployment and browser verification._
+
+## Land Intelligence V2
+
+The RGB app classifies 11 categories, including `DesertBareLand`, with ResNet50 or EfficientNet-B0. Held-out RGB V2 test accuracy was 98.44% for ResNet50 and 97.39% for EfficientNet-B0. See [the saved test results](Web_App/checkpoints/v2/rgb_test_summary.json).
+
+**Classify a Location** accepts coordinates or a Google Maps pin and classifies recent Sentinel-2 imagery with one or both RGB models. Batch classification includes Smart Review for model disagreements. The 13-band GeoTIFF workflow uses the 10 EuroSAT classes. See [the web app guide](Web_App/README.md).
+
+Clone the repository to get the RGB V2 checkpoints, then follow [Running the web application](#running-the-web-application). The [RGB V2 Colab notebook](Land_Intelligence_V2_RGB_Colab.ipynb) documents the 11-class training run and uses its separately prepared input archive.
+
+The research and benchmark sections below document the original 10-class EuroSAT release.
+
+## Team Members
+
+**DEPI Graduation Project · NHA-5-305**
+
+- Mohamed Elshahat Rizk Jafar
+- Mohamed Fathy Elsayed Youssef
+- Mohamed Masoud Saleh Masoud
+- Mohamed Nasser Elden Abdelfattah Ahmed Alam
+- Menna Allah Mahmoud Ali Abdelrazek
 
 ## Table of contents
 
@@ -22,7 +42,7 @@
 9. [Repository organization](#repository-organization)
 10. [Running the web application](#running-the-web-application)
 11. [Deploying to Streamlit Community Cloud](#deploying-to-streamlit-community-cloud)
-12. [Checkpoint integrity and Git LFS](#checkpoint-integrity-and-git-lfs)
+12. [Checkpoint integrity](#checkpoint-integrity)
 13. [Reproducing the notebook](#reproducing-the-notebook)
 14. [Input specifications and limitations](#input-specifications-and-limitations)
 15. [Troubleshooting](#troubleshooting)
@@ -108,7 +128,7 @@ Satellite imagery contains visual and spectral patterns useful for land-cover re
 | 8 | `River` | Rivers |
 | 9 | `SeaLake` | Seas and lakes |
 
-**Important:** `Desert` is **not** a trained category. Do not claim reliable desert classification without extending the dataset, retraining and evaluating an additional class.
+`DesertBareLand` was added to the RGB V2 models. The original 10-class EuroSAT benchmark and the 13-band model use the class list above.
 
 The dataset's original images and archives are **not** committed to this repository. The notebook obtains the original data through the published source and `torchvision.datasets.EuroSAT`.
 
@@ -218,7 +238,7 @@ Grad-CAM helps visualize regions relevant to a prediction but is **not** a proof
 Land-Type-Classification/
 ├── Land_Type_Classification_Final.ipynb   # Training, plots, metrics and saved outputs
 ├── README.md                              # Full project documentation (this file)
-├── .gitattributes                         # Git LFS tracking for .pth checkpoints
+├── Land_Intelligence_V2_RGB_Colab.ipynb    # 11-class RGB training notebook
 ├── .gitignore
 ├── .streamlit/
 │   └── config.toml                        # Theme and upload limits
@@ -235,10 +255,11 @@ Land-Type-Classification/
     └── checkpoints/
         ├── best_resnet50_eurosat.pth
         ├── best_efficientnet_b0_eurosat_two_blocks.pth
-        └── best_resnet50_eurosat_multispectral.pth
+        ├── best_resnet50_eurosat_multispectral.pth
+        └── v2/                             # RGB V2 checkpoint files and manifest
 ```
 
-**Training data is excluded**. Model files are stored in Git LFS, preserving their exact filenames and bytes. The online app requires only `Web_App/` and the repo's `.streamlit/config.toml`; it does **not** open the notebook.
+The repository includes the model checkpoints as regular Git files. The RGB V2 weights are under `Web_App/checkpoints/v2/`. The deployed app uses `Web_App/` and `.streamlit/config.toml`.
 
 ## Running the web application
 
@@ -246,7 +267,7 @@ Land-Type-Classification/
 
 - Python **3.11**, 64-bit (recommended for reproducible CPU installation).
 - Internet on first setup to install dependencies.
-- The **three real `.pth` files** in `Web_App/checkpoints/` (not Git LFS pointer files).
+- The two RGB V2 checkpoints and the 13-band checkpoint included in the repository.
 
 From the **repository root**:
 
@@ -257,7 +278,7 @@ python -m unittest discover -s Web_App/tests -v
 streamlit run Web_App/app.py
 ```
 
-Open the local URL Streamlit prints (usually `http://localhost:8501`) in Chrome. You can select **ResNet50 RGB** or **EfficientNet-B0 RGB** under the first tab or upload a properly formatted 13-band TIFF in the second tab. Each prediction shows the winning class, a softmax score, and the Top 3 scores.
+Open the local URL Streamlit prints (usually `http://localhost:8501`). Use **RGB Image** for a JPG or PNG, **Classify a Location** for a recent satellite scene, or **Multispectral (13-band TIFF)** for a compatible file. Each single-image prediction includes the top class, its softmax score, and the top three predictions.
 
 The app runs **on CPU**, lazily loading only the selected model and releasing duplicate weight tensors to reduce memory usage on the free cloud tier. A GPU is not required for inference.
 
@@ -277,12 +298,7 @@ Do not use an ordinary smartphone photo to validate EuroSAT classification accur
 
 ### GitHub preparation
 
-1. Install Git and **Git LFS** and run `git lfs install`.
-2. Confirm the root `.gitattributes` tracks `Web_App/checkpoints/*.pth`.
-3. Stage and commit this project. Check `git lfs ls-files` lists the **three** checkpoints before pushing.
-4. Push to the GitHub repository/branch you own. Git LFS has a free allowance, subject to GitHub quotas.
-
-> **Do not use GitHub's web upload for the `.pth` files.** The ~90 MiB ResNet50 weights exceed browser upload limits, and GitHub advises LFS for files above 50 MiB. Use Git with LFS.
+Use `git push` to publish the feature branch. Each checkpoint is below GitHub's 100 MiB per-file limit. GitHub can warn about the ResNet50 weights because they exceed 50 MiB.
 
 ### Cloud deployment form
 
@@ -298,7 +314,7 @@ Streamlit discovers `Web_App/requirements.txt` beside the selected entrypoint. T
 
 **Deployment status:** The app's *model inference code* has been tested locally with the actual checkpoints and a simulated interface test; **a live Streamlit web server and public Community Cloud deployment have not yet been verified** in the artifact-building environment. See `STREAMLIT_DEPLOYMENT_GUIDE_AR.md` and `VERIFICATION_REPORT.md` for clear next steps.
 
-## Checkpoint integrity and Git LFS
+## Checkpoint integrity
 
 Every `.pth` file was generated by the completed notebook and stores:
 
@@ -308,9 +324,7 @@ Every `.pth` file was generated by the completed notebook and stores:
 - Expected network image size
 - Preprocessing parameters: RGB ImageNet mean/std or multispectral per-band training mean/std, plus 13-band order
 
-`deployment_manifest.json` contains SHA256 checksums of all three files. `Web_App/inference.py` checks the exact digest **before loading** each model. A changed, truncated, or invalid checkpoint produces an error rather than silently producing predictions.
-
-This project uses **Git LFS** for `.pth` files. If you see a tiny text file beginning with `version https://git-lfs.github.com/spec/v1`, you have an LFS **pointer**, not the actual checkpoint. Install LFS and pull the real weights using `git lfs pull`.
+`Web_App/deployment_manifest.json` records the original model hashes, and `Web_App/checkpoints/v2/v2_export_manifest.json` records the RGB V2 hashes. `Web_App/inference.py` verifies the checkpoint's SHA256 digest before loading it.
 
 **Never commit** personal credentials, Google Drive tokens, `secrets.toml`, or private files. Keep the deployment app public only if you intend to share the models and code publicly.
 
@@ -354,13 +368,12 @@ Additional qualifications:
 | Symptom | What to check |
 | --- | --- |
 | `ModuleNotFoundError: streamlit` | Install `Web_App/requirements.txt` in Python 3.11. |
-| `Checkpoint not found` | Confirm the three `.pth` files are under `Web_App/checkpoints/`. |
-| `SHA256 mismatch` | Verify that Git LFS pulled the full model weights and the manifest matches that run. |
+| `Checkpoint not found` | Confirm the model's `.pth` file is under `Web_App/checkpoints/` or `Web_App/checkpoints/v2/`. |
+| `SHA256 mismatch` | Verify the full checkpoint matches the SHA256 digest recorded in its manifest. |
 | Error about 13 bands | Use a TIFF with exactly 13 spectral channels, not ordinary RGB or 12-channel Level-2A. |
 | Error about band order | Check TIFF band descriptions; for unnamed TIFFs, manually verify exact order and sensor value units. |
-| GitHub blocks large file | Install Git LFS **before staging/committing** model files. |
 | Streamlit Cloud out-of-memory | The app caches at most one loaded model, but free resources vary; review Cloud logs and resource limits. |
-| App does not run after deploy | Confirm entrypoint `Web_App/app.py`, Python 3.11, LFS files, and requirements in `Web_App/`. |
+| App does not run after deploy | Verify `Web_App/app.py` as the entrypoint, Python 3.11, the checkpoints, and `Web_App/requirements.txt`. |
 
 
 ## Smart Review & Multi-Model Comparison
@@ -412,6 +425,6 @@ scope, test results, and verification limitations.
 - [Sentinel-2 mission](https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-2).
 - [PyTorch](https://pytorch.org/), [Torchvision](https://pytorch.org/vision/), [Rasterio](https://rasterio.readthedocs.io/), [Scikit-learn](https://scikit-learn.org/), [Streamlit](https://streamlit.io/).
 - [Streamlit Community Cloud deployment documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
-- [GitHub Git LFS documentation](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage).
+- [GitHub file size limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).
 
 The experimental findings and deployment files are derived from the **actual final run and checkpoint artifacts supplied with this project**. Metrics are benchmark observations, not guarantees of real-world performance.
