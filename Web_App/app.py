@@ -173,7 +173,7 @@ def main() -> None:
     st.markdown('<div class="pill">DEEP LEARNING · SATELLITE IMAGERY</div>', unsafe_allow_html=True)
     st.markdown('<div class="hero-title">Land Type Classification</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="hero-sub">Upload a satellite image, choose a trained model, and predict the land-cover category. '
+        '<div class="hero-sub">Upload a satellite image or enter a location to predict the land-cover category. '
         'ارفع صورة قمر صناعي لمعرفة نوع الأرض.</div>', unsafe_allow_html=True
     )
 
@@ -191,21 +191,20 @@ def main() -> None:
         with left:
             with st.form("rgb_classification", clear_on_submit=False):
                 upload = st.file_uploader("Upload a JPG or PNG", type=["jpg", "jpeg", "png"], key="rgb_upload")
-                model_name = st.selectbox("Choose RGB model", [MODEL_RGB_RESNET, MODEL_RGB_EFFICIENT])
                 submitted = st.form_submit_button("🔎 Classify Image", type="primary", use_container_width=True)
             if upload is not None:
                 try:
                     st.image(load_rgb_upload(upload), caption="Uploaded satellite patch", use_container_width=True)
                 except ValueError as exc:
                     st.warning(str(exc))
-            model_details(model_name)
+            model_details(MODEL_RGB_RESNET)
         with right:
             st.markdown("#### Classification result")
             if submitted:
                 try:
                     image = load_rgb_upload(upload)
                     with st.spinner("Running the trained model on CPU..."):
-                        result = predict_rgb(image, model_name)
+                        result = predict_rgb(image, MODEL_RGB_RESNET)
                     display_prediction(result)
                 except (ValueError, OSError, RuntimeError, FileNotFoundError) as exc:
                     st.error(f"Could not classify image: {exc}")
