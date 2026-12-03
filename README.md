@@ -23,9 +23,9 @@ The research and benchmark sections below document the original 10-class EuroSAT
 
 **DEPI Graduation Project · NHA-5-305**
 
-- Mohamed Elshahat Rizk Jafar
-- Mohamed Fathy Elsayed Youssef
+- Mohamed Fathy Elsayed Youssef **(Team Leader)**
 - Mohamed Masoud Saleh Masoud
+- Mohamed Elshahat Rizk Jafar
 - Mohamed Nasser Elden Abdelfattah Ahmed Alam
 - Menna Allah Mahmoud Ali Abdelrazek
 
