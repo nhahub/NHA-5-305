@@ -7,7 +7,7 @@
 
 > **Graduation Project** — End-to-end land-cover classification from satellite imagery: dataset exploration, transfer learning, reproducible evaluation, interpretability, verified checkpoints, and a deployable Streamlit web application.
 
-**Live demo:** _Add the actual `https://...streamlit.app` URL here after deployment and browser verification._
+**[Open the App](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/)**
 
 ## Land Intelligence V2
 
