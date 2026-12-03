@@ -7,16 +7,16 @@ All training and preprocessing metadata come from the actual saved checkpoints.
 """
 from __future__ import annotations
 
-import io
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 
-from PIL import Image, UnidentifiedImageError
 import pandas as pd
 import streamlit as st
 
 from batch_inference import MAX_IMAGES, classify_rgb_batch, classify_rgb_batch_comparison
 from batch_analytics import results_to_csv, summary_to_csv, summarize_results
+from image_upload import inspect_satellite_upload
 from location_tab import render_location_tab
 from smart_review import (
     comparison_results_to_csv,
@@ -34,21 +34,18 @@ from inference import (
     predict_rgb,
 )
 
-RGB_MAX_SIZE = 10 * 1024 * 1024
-MS_MAX_SIZE = 25 * 1024 * 1024
-
 CLASS_DESCRIPTIONS = {
-    "DesertBareLand": "Desert or bare land / صحراء أو أرض جرداء",
-    "AnnualCrop": "Annual cropland / محاصيل سنوية",
-    "Forest": "Forest / غابات",
-    "HerbaceousVegetation": "Herbaceous vegetation / نباتات عشبية",
-    "Highway": "Highway / طرق رئيسية",
-    "Industrial": "Industrial area / مناطق صناعية",
-    "Pasture": "Pasture / مراعي",
-    "PermanentCrop": "Permanent cropland / محاصيل دائمة",
-    "Residential": "Residential area / مناطق سكنية",
-    "River": "River / أنهار",
-    "SeaLake": "Sea or lake / بحيرات وبحار",
+    "DesertBareLand": "Desert or bare land",
+    "AnnualCrop": "Annual cropland",
+    "Forest": "Forest",
+    "HerbaceousVegetation": "Herbaceous vegetation",
+    "Highway": "Highway",
+    "Industrial": "Industrial area",
+    "Pasture": "Pasture",
+    "PermanentCrop": "Permanent cropland",
+    "Residential": "Residential area",
+    "River": "River",
+    "SeaLake": "Sea or lake",
 }
 
 
@@ -58,46 +55,11 @@ def metrics_by_model() -> dict[str, dict]:
     return {row["Model"]: row for row in get_manifest().get("metrics", [])}
 
 
-def load_rgb_upload(upload) -> Image.Image:
-    if upload is None:
-        raise ValueError("Please upload a JPG or PNG satellite image first.")
-    if len(upload.getvalue()) > RGB_MAX_SIZE:
-        raise ValueError("RGB file is too large (maximum 10 MB).")
-    try:
-        with Image.open(io.BytesIO(upload.getvalue())) as source:
-            if source.format not in ("JPEG", "PNG"):
-                raise ValueError("Only JPG or PNG images are accepted for RGB models.")
-            if source.width * source.height > 16_000_000:
-                raise ValueError("RGB image is too large; use a small satellite patch.")
-            source.load()
-            return source.convert("RGB")
-    except (UnidentifiedImageError, OSError) as exc:
-        raise ValueError("This is not a readable JPG or PNG image.") from exc
-
-
-def classify_ms_upload(upload, verified: bool) -> dict:
-    if upload is None:
-        raise ValueError("Please upload a 13-band GeoTIFF file first.")
-    if not verified:
-        raise ValueError("Confirm the sensor, value scale and band order before running the 13-band model.")
-    content = upload.getvalue()
-    if len(content) > MS_MAX_SIZE:
-        raise ValueError("TIFF file is too large for this public demo (maximum 25 MB).")
-    if not content:
-        raise ValueError("The uploaded TIFF is empty.")
-    # rasterio accepts a filename. Use a short-lived local file, then remove it.
-    suffix = Path(upload.name).suffix.lower()
-    if suffix not in (".tif", ".tiff"):
-        raise ValueError("Only .tif and .tiff files are accepted for multispectral inference.")
-    path = None
-    try:
-        with tempfile.NamedTemporaryFile(prefix="eurosat_ms_", suffix=suffix, delete=False) as stream:
-            path = Path(stream.name)
-            stream.write(content)
-        return predict_ms(path, confirm_unlabeled_band_order=True)
-    finally:
-        if path is not None:
-            path.unlink(missing_ok=True)
+def classify_ms_upload(content: bytes, *, confirmed_band_order: bool) -> dict:
+    with tempfile.TemporaryDirectory(prefix="eurosat_ms_") as directory:
+        path = Path(directory) / "upload.tif"
+        path.write_bytes(content)
+        return predict_ms(path, confirm_unlabeled_band_order=confirmed_band_order)
 
 
 def display_prediction(result: dict) -> None:
@@ -127,6 +89,86 @@ def model_details(name: str) -> None:
             st.write(f"**Held-out accuracy ({benchmark}):** {100 * float(metrics['Test accuracy']):.2f}% on {int(metrics['Test images']):,} images")
             st.write(f"**Macro F1:** {100 * float(metrics['Macro F1']):.2f}%")
         st.caption("Benchmarks from the final trained run, not a measurement of this uploaded image.")
+
+
+def render_image_classifier() -> None:
+    st.subheader("Classify a satellite image")
+    st.caption("Upload a satellite patch. The app detects the image type and selects a trained model.")
+    left, right = st.columns(2, gap="large")
+    with left:
+        st.markdown("#### Upload")
+        upload = st.file_uploader("Satellite image", key="single_satellite_image")
+        st.caption("JPG, PNG, WebP, or BMP up to 10 MiB. RGB or 13-band TIFF up to 25 MiB.")
+
+    with right:
+        st.markdown("#### Classification result")
+    if upload is None:
+        st.session_state.pop("last_image_prediction", None)
+        right.info("Upload an image to see its detected type and model.")
+        return
+
+    content = upload.getvalue()
+    upload_id = sha256(content).hexdigest()
+    try:
+        image = inspect_satellite_upload(content)
+    except (ValueError, OSError, RuntimeError) as exc:
+        st.session_state.pop("last_image_prediction", None)
+        left.error(str(exc))
+        return
+
+    is_multispectral = image.rgb_image is None
+    if is_multispectral:
+        model_name = MODEL_MS
+        image_type = "13-band multispectral TIFF"
+    else:
+        rgb_metrics = metrics_by_model()
+        model_name = max(
+            (MODEL_RGB_RESNET, MODEL_RGB_EFFICIENT),
+            key=lambda label: float(rgb_metrics.get(label, {}).get("Macro F1", -1)),
+        )
+        image_type = f"{image.format_name} (RGB workflow)"
+
+    with left:
+        st.write(f"**Detected type:** {image_type}")
+        st.write(f"**Selected model:** {model_name}")
+        st.caption(f"{image.width:,} × {image.height:,} pixels")
+        confirmed_band_order = False
+        if is_multispectral:
+            st.caption("The 13-band model expects Sentinel-2 pixel values on the original EuroSAT scale.")
+            if image.needs_band_order_confirmation:
+                st.warning("The TIFF has no readable Sentinel-2 band labels.")
+                confirmed_band_order = st.checkbox(
+                    "The TIFF uses EuroSAT band order and pixel-value scale.",
+                    key=f"band_order_{upload_id}",
+                )
+                st.caption("Required order: " + ", ".join(BAND_ORDER))
+        else:
+            st.image(image.rgb_image, caption="Uploaded satellite patch", width="stretch")
+        submitted = st.button(
+            "Classify Image", type="primary", key="classify_single_image",
+            disabled=image.needs_band_order_confirmation and not confirmed_band_order,
+        )
+        model_details(model_name)
+
+    with right:
+        if submitted:
+            st.session_state.pop("last_image_prediction", None)
+            try:
+                with st.spinner(f"Running {model_name} on CPU..."):
+                    if image.rgb_image is None:
+                        result = classify_ms_upload(content, confirmed_band_order=confirmed_band_order)
+                    else:
+                        result = predict_rgb(image.rgb_image, model_name)
+                st.session_state["last_image_prediction"] = (upload_id, result)
+            except (ValueError, OSError, RuntimeError) as exc:
+                st.error(f"Could not classify image: {exc}")
+                return
+
+        saved = st.session_state.get("last_image_prediction")
+        if saved and saved[0] == upload_id:
+            display_prediction(saved[1])
+        else:
+            st.info("Press **Classify Image** to run the selected model.")
 
 
 def main() -> None:
@@ -168,48 +210,23 @@ def main() -> None:
             st.write("Train: 18,900 · Validation: 4,050 · Test: 4,050")
             st.caption(f"Run: {manifest.get('run_id', 'unknown')}")
         st.divider()
-        st.caption("Inference-only web app. No retraining or satellite data download occurs here.")
+        st.caption("Models run on CPU. Location analysis fetches Sentinel-2 imagery.")
 
     st.markdown('<div class="pill">DEEP LEARNING · SATELLITE IMAGERY</div>', unsafe_allow_html=True)
     st.markdown('<div class="hero-title">Land Type Classification</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="hero-sub">Upload a satellite image or enter a location to predict the land-cover category. '
-        'ارفع صورة قمر صناعي لمعرفة نوع الأرض.</div>', unsafe_allow_html=True
+        '<div class="hero-sub">Classify land cover from a satellite image or a location.</div>',
+        unsafe_allow_html=True,
     )
 
-    tab_location, tab_rgb, tab_batch, tab_ms, tab_guide = st.tabs([
+    tab_location, tab_image, tab_batch, tab_guide = st.tabs([
         "Classify a Location",
-        "📷 RGB Image (JPG / PNG)",
-        "📚 Batch Classification & Analytics",
-        "🛰️ Multispectral (13-band TIFF)",
-        "ℹ️ About / Input Guide",
+        "Classify an Image",
+        "Batch Classification & Analytics",
+        "About / Input Guide",
     ])
-    with tab_rgb:
-        st.subheader("Classify an RGB satellite image")
-        st.caption("Use small satellite patches similar to EuroSAT. Ordinary photographs are out of scope.")
-        left, right = st.columns([1, 1], gap="large")
-        with left:
-            with st.form("rgb_classification", clear_on_submit=False):
-                upload = st.file_uploader("Upload a JPG or PNG", type=["jpg", "jpeg", "png"], key="rgb_upload")
-                submitted = st.form_submit_button("🔎 Classify Image", type="primary", use_container_width=True)
-            if upload is not None:
-                try:
-                    st.image(load_rgb_upload(upload), caption="Uploaded satellite patch", use_container_width=True)
-                except ValueError as exc:
-                    st.warning(str(exc))
-            model_details(MODEL_RGB_RESNET)
-        with right:
-            st.markdown("#### Classification result")
-            if submitted:
-                try:
-                    image = load_rgb_upload(upload)
-                    with st.spinner("Running the trained model on CPU..."):
-                        result = predict_rgb(image, MODEL_RGB_RESNET)
-                    display_prediction(result)
-                except (ValueError, OSError, RuntimeError, FileNotFoundError) as exc:
-                    st.error(f"Could not classify image: {exc}")
-            else:
-                st.info("Upload an RGB satellite image and press **Classify Image** to see the prediction.")
+    with tab_image:
+        render_image_classifier()
 
     with tab_location:
         render_location_tab(display_prediction)
@@ -478,38 +495,24 @@ def main() -> None:
         else:
             st.info("Choose a workflow, upload multiple images or a ZIP, and run batch classification.")
 
-    with tab_ms:
-        st.subheader("Classify a 13-band Sentinel-2 GeoTIFF")
-        st.warning("This is **not** a regular RGB photo. Only 13-band TIFFs with verified EuroSAT-compatible band order and pixel-value scale are suitable.", icon="⚠️")
-        lcol, rcol = st.columns([1, 1], gap="large")
-        with lcol:
-            with st.form("ms_classification", clear_on_submit=False):
-                ms_upload = st.file_uploader("Upload a 13-band .tif / .tiff", type=["tif", "tiff"], key="ms_upload")
-                verified = st.checkbox(
-                    "I verified the Sentinel-2 13-band order AND pixel-value scale. "
-                    "For TIFFs without band descriptions, I also verified channel order."
-                )
-                ms_submitted = st.form_submit_button("🛰️ Classify GeoTIFF", type="primary", use_container_width=True)
-            st.caption("Required order: " + ", ".join(BAND_ORDER))
-            model_details(MODEL_MS)
-        with rcol:
-            st.markdown("#### Multispectral result")
-            if ms_submitted:
-                try:
-                    with st.spinner("Reading TIFF and running the 13-band model on CPU..."):
-                        result = classify_ms_upload(ms_upload, verified)
-                    display_prediction(result)
-                except (ValueError, OSError, RuntimeError, FileNotFoundError) as exc:
-                    st.error(f"Could not classify GeoTIFF: {exc}")
-            else:
-                st.info("Upload a compatible 13-band GeoTIFF, confirm its format, then press **Classify GeoTIFF**.")
-
     with tab_guide:
-        st.subheader("What does this model recognize?")
+        st.subheader("Supported image inputs")
+        st.write("Upload a satellite patch under **Classify an Image**. The app reads the file format "
+                 "and TIFF band information before selecting a model.")
+        st.write(
+            "- JPG, PNG, WebP, BMP, and 8-bit RGB TIFF use the RGB model with the highest benchmark Macro F1."
+        )
+        st.write(
+            "- Compatible 13-band Sentinel-2 TIFFs use ResNet50 Multispectral. "
+            "Unlabeled TIFFs require confirmation of the band order and scale."
+        )
+        st.write("- Use satellite imagery. The models were trained to classify land cover.")
+        st.divider()
+        st.subheader("Land-cover classes")
         grid = st.columns(2)
         for i, name in enumerate(manifest["classes"]):
             caption = CLASS_DESCRIPTIONS[name]
-            grid[i % 2].write(f"**{name}** — {caption.split(' / ')[-1]}")
+            grid[i % 2].write(f"**{name}** — {caption}")
         st.divider()
         st.markdown("**Important limitations**")
         if rgb_v2:

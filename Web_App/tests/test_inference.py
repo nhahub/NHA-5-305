@@ -31,6 +31,7 @@ class FakeStreamlit(types.ModuleType):
         self.radio_values = {}
         self.session_state = {}
         self.submit_labels = set()
+        self.uploads = {}
         self.cache_data = lambda **kwargs: (lambda f: f)
 
     def __getattr__(self, name):
@@ -50,10 +51,10 @@ class FakeStreamlit(types.ModuleType):
                 return kwargs.get("value")
             if name == "slider":
                 return kwargs.get("value")
-            if name == "form_submit_button":
+            if name in ("button", "form_submit_button"):
                 return args[0] in self.submit_labels
             if name == "file_uploader":
-                return None
+                return self.uploads.get(kwargs.get("key"))
             if name == "checkbox":
                 return kwargs.get("value", False)
             if name in ("progress", "empty"):
@@ -157,19 +158,30 @@ class CheckpointAndFrontendTests(unittest.TestCase):
             app.main()
             tabs = [event for event in fake.events if event[0] == "tabs"]
             self.assertEqual(len(tabs), 1)
-            self.assertEqual(len(tabs[0][1][0]), 5)
-            self.assertEqual(sum(1 for name, _ in fake.events if name == "file_uploader"), 3)
-            self.assertEqual(sum(1 for name, _ in fake.events if name == "form_submit_button"), 4)
+            self.assertEqual(tabs[0][1][0], [
+                "Classify a Location",
+                "Classify an Image",
+                "Batch Classification & Analytics",
+                "About / Input Guide",
+            ])
+            self.assertEqual(sum(1 for name, _ in fake.events if name == "file_uploader"), 2)
             buf = io.BytesIO()
             self.rgb.save(buf, format="PNG")
-            loaded = app.load_rgb_upload(Upload("satellite.png", buf.getvalue()))
-            self.assertEqual(loaded.mode, "RGB")
-            with self.assertRaisesRegex(ValueError, "readable JPG or PNG"):
-                app.load_rgb_upload(Upload("wrong.png", b"not an image"))
-            with self.assertRaisesRegex(ValueError, "Confirm the sensor"):
-                app.classify_ms_upload(Upload("test.tif", b"hi"), False)
-            with self.assertRaisesRegex(ValueError, "maximum 25 MB"):
-                app.classify_ms_upload(Upload("test.tif", b"0" * (25*1024*1024+1)), True)
+            fake.uploads["single_satellite_image"] = Upload("satellite.tif", buf.getvalue())
+            fake.submit_labels.add("Classify Image")
+            with patch.object(app, "predict_rgb") as predict_rgb, patch.object(app, "predict_ms") as predict_ms:
+                predict_rgb.return_value = {"prediction": "Forest", "model_score": 0.8, "top3": []}
+                app.render_image_classifier()
+                predict_rgb.assert_called_once()
+                image, model_name = predict_rgb.call_args.args
+                self.assertEqual(image.mode, "RGB")
+                self.assertEqual(model_name, inf.MODEL_RGB_RESNET)
+                predict_ms.assert_not_called()
+
+            with self.assertRaisesRegex(ValueError, "readable JPG"):
+                app.inspect_satellite_upload(b"not an image")
+            with self.assertRaisesRegex(ValueError, "25 MiB limit"):
+                app.inspect_satellite_upload(b"0" * (25 * 1024 * 1024 + 1))
             sys.modules.pop("app", None)
 
     def test_streamlit_multi_model_comparison_ui_wiring(self):

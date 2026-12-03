@@ -13,7 +13,7 @@
 
 The RGB app classifies 11 categories, including `DesertBareLand`, with ResNet50 or EfficientNet-B0. Held-out RGB V2 test accuracy was 98.44% for ResNet50 and 97.39% for EfficientNet-B0. See [the saved test results](Web_App/checkpoints/v2/rgb_test_summary.json).
 
-**Classify a Location** accepts coordinates or a Google Maps pin and classifies recent Sentinel-2 imagery with one or both RGB models. Batch classification includes Smart Review for model disagreements. The 13-band GeoTIFF workflow uses the 10 EuroSAT classes. See [the web app guide](Web_App/README.md).
+**Classify a Location** accepts coordinates or a Google Maps pin and classifies recent Sentinel-2 imagery with ResNet50 RGB. Batch classification includes Smart Review for model disagreements. The 13-band GeoTIFF workflow uses the 10 EuroSAT classes. See [the web app guide](Web_App/README.md).
 
 Clone the repository to get the RGB V2 checkpoints, then follow [Running the web application](#running-the-web-application). The [RGB V2 Colab notebook](Land_Intelligence_V2_RGB_Colab.ipynb) documents the 11-class training run and uses its separately prepared input archive.
 
@@ -278,17 +278,17 @@ python -m unittest discover -s Web_App/tests -v
 streamlit run Web_App/app.py
 ```
 
-Open the local URL Streamlit prints (usually `http://localhost:8501`). Use **RGB Image** for a JPG or PNG, **Classify a Location** for a recent satellite scene, or **Multispectral (13-band TIFF)** for a compatible file. Each single-image prediction includes the top class, its softmax score, and the top three predictions.
+Open the local URL Streamlit prints (usually `http://localhost:8501`) in Chrome. Use **Classify an Image** to upload an RGB image or a compatible 13-band TIFF. The app identifies the input and selects a model automatically. Use **Classify a Location** to analyze recent Sentinel-2 imagery. Each prediction shows the winning class, a softmax score, and the Top 3 scores.
 
 The app runs **on CPU**, lazily loading only the selected model and releasing duplicate weight tensors to reduce memory usage on the free cloud tier. A GPU is not required for inference.
 
 ### Testing a real image
 
 1. Obtain a **EuroSAT RGB JPG/PNG** patch you are licensed to use.
-2. Open the **RGB Image** tab.
-3. Upload the image, choose the RGB model, and click **Classify Image**.
+2. Open the **Classify an Image** tab and upload the image.
+3. Check the detected image type and selected model, then click **Classify Image**.
 4. Examine the predicted class and Top 3 scores.
-5. For the multispectral model, use an authentic **13-band EuroSAT-compatible GeoTIFF**, confirm its ordering/scale, then classify under the second tab.
+5. To test the multispectral model, upload a **13-band EuroSAT-compatible TIFF** in the same tab. Confirm the band order and pixel scale if the TIFF has no band labels.
 
 Do not use an ordinary smartphone photo to validate EuroSAT classification accuracy.
 

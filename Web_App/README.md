@@ -16,13 +16,22 @@ The RGB V2 checkpoints and their Colab export metadata are in `checkpoints/v2/`.
 
 Training data and the research notebook are **not required** to run the web application.
 
-The RGB models accept JPG and PNG and predict 11 classes, including `DesertBareLand`. The 13-band model accepts compatible GeoTIFFs with verified band order and scaling and predicts the 10 EuroSAT classes. Prediction scores are uncalibrated softmax values.
+## Classify an image
+
+Upload a satellite patch in **Classify an Image** and click **Classify Image**. The app inspects the file contents and chooses a model before inference.
+
+| Supported upload | Model selection |
+| --- | --- |
+| JPG, PNG, WebP, BMP, or 8-bit RGB TIFF | RGB model with the highest benchmark Macro F1. The RGB release predicts 11 classes, including `DesertBareLand`. |
+| Compatible 13-band Sentinel-2 TIFF | ResNet50 Multispectral predicts the 10 EuroSAT classes. |
+
+Multispectral TIFFs must use the original EuroSAT pixel scale. The app reorders labeled bands automatically. An unlabeled TIFF requires confirmation of the band order and pixel scale. Prediction scores are uncalibrated softmax values.
 
 ## Classify a location
 
-Paste a Google Maps pin link or `latitude, longitude` into **Classify a Location**. Choose the width of a square centered on that point and select one or both RGB models. An internet connection is required for the [Earth Search catalog](https://github.com/Element84/earth-search) and the [Sentinel-2 image files](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
+Paste a Google Maps pin link or `latitude, longitude` into **Classify a Location**. Choose the width of a square centered on that point to run ResNet50 RGB. An internet connection is required for the [Earth Search catalog](https://github.com/Element84/earth-search) and the [Sentinel-2 image files](https://registry.opendata.aws/sentinel-2-l2a-cogs/).
 
-The default square is 640 × 640 m, one 64 × 64 pixel patch at 10 m resolution. Larger squares are classified in tiles of that size. Each model reports its most common class and the share of classified tiles per class. The preview includes the acquisition date, source scene, and number of tiles classified. Model accuracy on this location workflow has yet to be measured on a dedicated test set.
+The default square is 640 × 640 m, one 64 × 64 pixel patch at 10 m resolution. Larger squares are classified in tiles of that size. The model reports its most common class and the share of classified tiles per class. The preview includes the acquisition date, source scene, and number of tiles classified. Model accuracy on this location workflow has yet to be measured on a dedicated test set.
 
 
 ## Batch classification and Smart Review
@@ -42,8 +51,7 @@ The app exports:
 - `model_comparison_results.csv` — all per-image comparison results.
 - `smart_review_queue.csv` — only images requiring human review.
 
-Model execution is sequential to reduce peak memory use. The existing single-image
-multispectral TIFF workflow is unchanged. See
+Model execution is sequential to reduce peak memory use. See
 [`BATCH_CLASSIFICATION_GUIDE.md`](BATCH_CLASSIFICATION_GUIDE.md) for limits,
 interpretation, and operating instructions.
 

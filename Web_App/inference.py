@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -201,7 +202,7 @@ def load_model(model_label: str) -> tuple[nn.Module, dict[str, Any]]:
 
 def preprocess_rgb(image: Image.Image, checkpoint: dict[str, Any]) -> torch.Tensor:
     if image is None:
-        raise ValueError("Upload a JPG or PNG satellite image first")
+        raise ValueError("Upload an RGB satellite image first")
     if not isinstance(image, Image.Image):
         raise TypeError("RGB input must be a Pillow image")
     if image.width <= 0 or image.height <= 0:
@@ -227,9 +228,25 @@ def preprocess_rgb(image: Image.Image, checkpoint: dict[str, Any]) -> torch.Tens
 def _parse_band_name(description: str | None) -> str | None:
     if not description:
         return None
-    # Match B01..B12 or B8A only; avoid accidentally recognizing B08 in B08A.
-    match = re.search(r"(?<![A-Z0-9])B(?:0[1-9]|1[0-2]|8A)(?![A-Z0-9])", str(description).upper())
-    return match.group(0) if match else None
+    match = re.search(r"(?<![A-Z0-9])B(8A|1[0-2]|0?[1-9])(?![A-Z0-9])", description.upper())
+    if match is None:
+        return None
+    band = match.group(1)
+    return "B8A" if band == "8A" else f"B{int(band):02d}"
+
+
+def multispectral_band_indices(
+    descriptions: Sequence[str | None], expected_order: Sequence[str],
+) -> list[int] | None:
+    """Validate labeled bands and return the indices in the model's expected order."""
+    bands = [_parse_band_name(description) for description in descriptions]
+    if not any(bands):
+        return None
+    if not all(bands):
+        raise ValueError("TIFF has incomplete band names; band order cannot be verified")
+    if len(bands) != len(expected_order) or set(bands) != set(expected_order):
+        raise ValueError("TIFF band names do not match the 13 EuroSAT bands")
+    return [bands.index(name) for name in expected_order]
 
 
 def preprocess_ms(tiff_path: str | Path, checkpoint: dict[str, Any], *,
@@ -260,16 +277,10 @@ def preprocess_ms(tiff_path: str | Path, checkpoint: dict[str, Any], *,
         nodata_values = list(src.nodatavals)
         descriptions = list(src.descriptions)
 
-    expected_order = list(checkpoint["band_order"])
-    descriptions_to_bands = [_parse_band_name(desc) for desc in descriptions]
-    if all(descriptions_to_bands):
-        if set(descriptions_to_bands) != set(expected_order) or len(set(descriptions_to_bands)) != 13:
-            raise ValueError("TIFF band names differ from the EuroSAT 13-band order")
-        reorder = [descriptions_to_bands.index(name) for name in expected_order]
+    reorder = multispectral_band_indices(descriptions, checkpoint["band_order"])
+    if reorder is not None:
         data, masks = data[reorder], masks[reorder]
         nodata_values = [nodata_values[idx] for idx in reorder]
-    elif any(descriptions_to_bands):
-        raise ValueError("TIFF has incomplete band names; band order cannot be verified")
     elif not confirm_unlabeled_band_order:
         raise ValueError(
             "This TIFF has no band names. Confirm that its band order is B01–B12, B8A "
