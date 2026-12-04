@@ -13,6 +13,33 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-16836b)](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) [![Presentation](https://img.shields.io/badge/Final_Presentation-PPTX-cc6633)](docs/presentation/Final_Presentation.pptx) [![Infographic](https://img.shields.io/badge/Project_Infographic-PNG-157a9c)](docs/infographic/Project_Infographic.png)
 
+## Project deliverables
+
+| Deliverable | Access |
+| --- | --- |
+| **Live application** | [Open Streamlit](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) |
+| Final defense presentation (V4.1, 22 slides) | [Download PowerPoint](docs/presentation/Final_Presentation.pptx) |
+| Project infographic | [View full-resolution PNG](docs/infographic/Project_Infographic.png) |
+| Google Drive — shared folder 1 | [Open Google Drive folder](https://drive.google.com/drive/folders/16wndlttlNCmKbfK4BYBBtukZjKvoNM7O?usp=sharing) |
+| Google Drive — shared folder 2 | [Open Google Drive folder](https://drive.google.com/drive/folders/1kxhV-tRmP47YbsbRq3RS6XngZJ6bJ_sm?usp=drive_link) |
+| V1 research notebook | [Open notebook](Land_Type_Classification_Final.ipynb) |
+| RGB V2 notebook | [Open notebook](Land_Intelligence_V2_RGB_Colab.ipynb) |
+| Application documentation | [Web app guide](Web_App/README.md) |
+
+[![Project infographic](docs/infographic/Project_Infographic.png)](docs/infographic/Project_Infographic.png)
+
+## Team members & contributions
+
+**DEPI Graduation Project · NHA-5-305**
+
+| Team member | Role | Contributions |
+| --- | --- | --- |
+| **Mohamed Fathy Elsayed Youssef** | **Team Leader & RGB Model Development** | Team coordination, transfer learning, RGB ResNet50 and EfficientNet-B0, training strategy and RGB V2 extension. |
+| Mohamed Masoud Saleh Masoud | Data Collection & Exploration | EuroSAT and Egyptian imagery collection, dataset exploration, class distribution and quality assessment. |
+| Mohamed Elshahat Rizk Jafar | Deployment & Final Product | Streamlit application, checkpoint integration, inference and model routing, deployment, repository organization and application testing. |
+| Mohamed Nasser Elden Abdelfattah Ahmed Alam | Data Preparation & Engineering | Cleaning, labeling, class mapping, preprocessing, augmentation, dataset integration, splitting and DataLoaders. |
+| Menna Allah Mahmoud Ali Abdelrazek | Multispectral & Model Evaluation | 13-band model development, experimental metrics, model comparison, confusion matrices, error analysis and Grad-CAM. |
+
 ## Project highlights
 
 | Benchmark patches | Selected Egyptian patches | Approved desert extension | Evaluated configurations |
@@ -25,29 +52,18 @@
 
 These are held-out benchmark observations, not estimates of performance on arbitrary satellite images or independent Egyptian locations.
 
-## Project deliverables
-
-| Deliverable | Access |
-| --- | --- |
-| Live application | [Open Streamlit](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) |
-| Final defense presentation (V4.1, 22 slides) | [Download PowerPoint](docs/presentation/Final_Presentation.pptx) |
-| Project infographic | [View full-resolution PNG](docs/infographic/Project_Infographic.png) |
-| V1 research notebook | [Open notebook](Land_Type_Classification_Final.ipynb) |
-| RGB V2 notebook | [Open notebook](Land_Intelligence_V2_RGB_Colab.ipynb) |
-| Application documentation | [Web app guide](Web_App/README.md) |
-
-[![Project infographic](docs/infographic/Project_Infographic.png)](docs/infographic/Project_Infographic.png)
-
 ## Land Intelligence V2
 
 RGB V2 extends the original ten EuroSAT categories with `DesertBareLand`, using ResNet50 and EfficientNet-B0. The 13-band multispectral model remains a ten-class V1 model. The app routes compatible uploads using input format and channel information, supports location-based RGB classification, and includes batch classification and Smart Review. See [saved V2 results](Web_App/checkpoints/v2/rgb_test_summary.json) and the [web app guide](Web_App/README.md).
 
 ## Table of contents
 
+- [Project deliverables](#project-deliverables) · [Team contributions](#team-members--contributions) · [Project highlights](#project-highlights)
+
 - [Project overview](#project-overview) · [Objectives](#problem-statement-and-objectives) · [Datasets](#dataset-and-land-cover-classes) · [Egyptian dataset](#egyptian-dataset-and-desert-extension)
 - [Methods](#methods-and-architectures) · [Data preparation](#data-preparation-and-reproducibility) · [Training](#training-and-evaluation-methodology) · [Results](#final-experimental-results) · [Interpretability](#interpretability-and-error-analysis)
 - [Repository organization](#repository-organization) · [Run the app](#running-the-web-application) · [Deployment](#deploying-to-streamlit-community-cloud) · [Integrity](#checkpoint-integrity) · [Reproduction](#reproducing-the-notebook)
-- [Limitations](#input-specifications-and-limitations) · [Troubleshooting](#troubleshooting) · [Smart Review](#smart-review--multi-model-comparison) · [Future work](#future-work) · [Team contributions](#team-members--contributions) · [References](#references-and-acknowledgements)
+- [Limitations](#input-specifications-and-limitations) · [Troubleshooting](#troubleshooting) · [Smart Review](#smart-review--multi-model-comparison) · [Future work](#future-work) · [References](#references-and-acknowledgements)
 
 ## Project overview
 
@@ -498,21 +514,9 @@ See the [batch classification guide](Web_App/BATCH_CLASSIFICATION_GUIDE.md) and 
 - Calibrate model scores and assess domain shift and unknown-class handling.
 - Investigate large-area land-cover mapping and semantic segmentation as separate tasks.
 
-## Team members & contributions
-
-**DEPI Graduation Project · NHA-5-305**
-
-| Team member | Role | Contributions |
-| --- | --- | --- |
-| **Mohamed Fathy Elsayed Youssef** | **Team Leader & RGB Model Development** | Team coordination, transfer learning, RGB ResNet50 and EfficientNet-B0, training strategy and RGB V2 extension. |
-| Mohamed Masoud Saleh Masoud | Data Collection & Exploration | EuroSAT and Egyptian imagery collection, dataset exploration, class distribution and quality assessment. |
-| Mohamed Elshahat Rizk Jafar | Deployment & Final Product | Streamlit application, checkpoint integration, inference and model routing, deployment, repository organization and application testing. |
-| Mohamed Nasser Elden Abdelfattah Ahmed Alam | Data Preparation & Engineering | Cleaning, labeling, class mapping, preprocessing, augmentation, dataset integration, splitting and DataLoaders. |
-| Menna Allah Mahmoud Ali Abdelrazek | Multispectral & Model Evaluation | 13-band model development, experimental metrics, model comparison, confusion matrices, error analysis and Grad-CAM. |
-
-**Supervisor:** Eng. Eslam Elready. We acknowledge the Digital Egypt Pioneers Initiative, EuroSAT authors and the Copernicus Sentinel-2 programme.
-
 ## References and acknowledgements
+
+We acknowledge the Digital Egypt Pioneers Initiative, EuroSAT authors and the Copernicus Sentinel-2 programme.
 
 - Helber, P. et al., **EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification** — [paper](https://arxiv.org/abs/1709.00029), [dataset repository](https://github.com/phelber/EuroSAT).
 - EuroSAT multispectral archive: [Zenodo](https://zenodo.org/records/7711810).
