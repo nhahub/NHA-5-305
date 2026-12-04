@@ -1,92 +1,81 @@
-#  Land Type Classification Using Deep Learning and Satellite Imagery
+# Land Type Classification Using Deep Learning and Sentinel-2 Satellite Imagery
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-Deep%20Learning-ee4c2c)](https://pytorch.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Web%20App-ff4b4b)](https://streamlit.io/)
 [![Dataset](https://img.shields.io/badge/Dataset-EuroSAT-186e63)](https://github.com/phelber/EuroSAT)
 
-> **Graduation Project** — End-to-end land-cover classification from satellite imagery: dataset exploration, transfer learning, reproducible evaluation, interpretability, verified checkpoints, and a deployable Streamlit web application.
+> **Digital Egypt Pioneers Initiative (DEPI) | Group NHA-5-305**
+>
+> End-to-end satellite land-cover classification using Sentinel-2 imagery, deep learning, Egyptian dataset development and a deployed Streamlit application.
 
-**[Open the App](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/)**
+**Supervisor:** Eng. Eslam Elready
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-16836b)](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) [![Presentation](https://img.shields.io/badge/Final_Presentation-PPTX-cc6633)](docs/presentation/Final_Presentation.pptx) [![Infographic](https://img.shields.io/badge/Project_Infographic-PNG-157a9c)](docs/infographic/Project_Infographic.png)
+
+## Project highlights
+
+| Benchmark patches | Selected Egyptian patches | Approved desert extension | Evaluated configurations |
+| ---: | ---: | ---: | ---: |
+| 27,000 | 7,817 | 315 | 5 |
+
+| Best V1 accuracy | Best RGB V2 accuracy | RGB V2 classes | Multispectral V1 bands / classes |
+| ---: | ---: | ---: | ---: |
+| 98.69% | 98.44% | 11 | 13 / 10 |
+
+These are held-out benchmark observations, not estimates of performance on arbitrary satellite images or independent Egyptian locations.
+
+## Project deliverables
+
+| Deliverable | Access |
+| --- | --- |
+| Live application | [Open Streamlit](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) |
+| Final defense presentation (V4.1, 22 slides) | [Download PowerPoint](docs/presentation/Final_Presentation.pptx) |
+| Project infographic | [View full-resolution PNG](docs/infographic/Project_Infographic.png) |
+| V1 research notebook | [Open notebook](Land_Type_Classification_Final.ipynb) |
+| RGB V2 notebook | [Open notebook](Land_Intelligence_V2_RGB_Colab.ipynb) |
+| Application documentation | [Web app guide](Web_App/README.md) |
+
+[![Project infographic](docs/infographic/Project_Infographic.png)](docs/infographic/Project_Infographic.png)
 
 ## Land Intelligence V2
 
-The RGB app classifies 11 categories, including `DesertBareLand`, with ResNet50 or EfficientNet-B0. Held-out RGB V2 test accuracy was 98.44% for ResNet50 and 97.39% for EfficientNet-B0. See [the saved test results](Web_App/checkpoints/v2/rgb_test_summary.json).
-
-**Classify a Location** accepts coordinates or a Google Maps pin and classifies recent Sentinel-2 imagery with ResNet50 RGB. Batch classification includes Smart Review for model disagreements. The 13-band GeoTIFF workflow uses the 10 EuroSAT classes. See [the web app guide](Web_App/README.md).
-
-Clone the repository to get the RGB V2 checkpoints, then follow [Running the web application](#running-the-web-application). The [RGB V2 Colab notebook](Land_Intelligence_V2_RGB_Colab.ipynb) documents the 11-class training run and uses its separately prepared input archive.
-
-The research and benchmark sections below document the original 10-class EuroSAT release.
-
-## Team Members
-
-**DEPI Graduation Project · NHA-5-305**
-
-- Mohamed Fathy Elsayed Youssef **(Team Leader)**
-- Mohamed Masoud Saleh Masoud
-- Mohamed Elshahat Rizk Jafar
-- Mohamed Nasser Elden Abdelfattah Ahmed Alam
-- Menna Allah Mahmoud Ali Abdelrazek
+RGB V2 extends the original ten EuroSAT categories with `DesertBareLand`, using ResNet50 and EfficientNet-B0. The 13-band multispectral model remains a ten-class V1 model. The app routes compatible uploads using input format and channel information, supports location-based RGB classification, and includes batch classification and Smart Review. See [saved V2 results](Web_App/checkpoints/v2/rgb_test_summary.json) and the [web app guide](Web_App/README.md).
 
 ## Table of contents
 
-1. [Project overview](#project-overview)
-2. [Problem statement and objectives](#problem-statement-and-objectives)
-3. [Dataset and land-cover classes](#dataset-and-land-cover-classes)
-4. [Methods and architectures](#methods-and-architectures)
-5. [Data preparation and reproducibility](#data-preparation-and-reproducibility)
-6. [Training and evaluation methodology](#training-and-evaluation-methodology)
-7. [Final experimental results](#final-experimental-results)
-8. [Interpretability and error analysis](#interpretability-and-error-analysis)
-9. [Repository organization](#repository-organization)
-10. [Running the web application](#running-the-web-application)
-11. [Deploying to Streamlit Community Cloud](#deploying-to-streamlit-community-cloud)
-12. [Checkpoint integrity](#checkpoint-integrity)
-13. [Reproducing the notebook](#reproducing-the-notebook)
-14. [Input specifications and limitations](#input-specifications-and-limitations)
-15. [Troubleshooting](#troubleshooting)
-16. [References and acknowledgements](#references-and-acknowledgements)
+- [Project overview](#project-overview) · [Objectives](#problem-statement-and-objectives) · [Datasets](#dataset-and-land-cover-classes) · [Egyptian dataset](#egyptian-dataset-and-desert-extension)
+- [Methods](#methods-and-architectures) · [Data preparation](#data-preparation-and-reproducibility) · [Training](#training-and-evaluation-methodology) · [Results](#final-experimental-results) · [Interpretability](#interpretability-and-error-analysis)
+- [Repository organization](#repository-organization) · [Run the app](#running-the-web-application) · [Deployment](#deploying-to-streamlit-community-cloud) · [Integrity](#checkpoint-integrity) · [Reproduction](#reproducing-the-notebook)
+- [Limitations](#input-specifications-and-limitations) · [Troubleshooting](#troubleshooting) · [Smart Review](#smart-review--multi-model-comparison) · [Future work](#future-work) · [Team contributions](#team-members--contributions) · [References](#references-and-acknowledgements)
 
 ## Project overview
 
-This project classifies remotely sensed land-cover patches into **10 EuroSAT categories** using pretrained convolutional neural networks. It compares **ResNet50 and EfficientNet-B0** on three-channel RGB imagery and extends **ResNet50 to all 13 Sentinel-2 spectral channels**.
+The project predicts one land-cover label per satellite image patch, rather than segmenting individual pixels. It combines three components:
 
-The project has two independent parts:
-
-- **Research notebook (`Land_Type_Classification_Final.ipynb`)** — retrieves data, performs exploratory data analysis (EDA), constructs reproducible splits, fine-tunes networks, evaluates held-out samples, analyzes errors, generates Grad-CAM visualizations, and exports validated checkpoints.
-- **Deployment app (`Web_App/`)** — loads the *already-trained* checkpoints on CPU and classifies user-uploaded satellite images. **The app does not require EuroSAT, Google Drive, Colab, or retraining.**
+- **V1 research:** matched RGB and 13-band EuroSAT experiments, reproducible splits, transfer learning, evaluation, error analysis and Grad-CAM in [the original notebook](Land_Type_Classification_Final.ipynb).
+- **Egyptian data development and RGB V2:** a separate Egyptian reference collection and an approved 315-image desert extension used to develop two 11-class RGB models in [the V2 notebook](Land_Intelligence_V2_RGB_Colab.ipynb).
+- **Deployment:** CPU inference using saved checkpoints in [Web_App](Web_App/), without retraining or downloading EuroSAT.
 
 ### End-to-end workflow
 
-```text
-EuroSAT RGB JPEGs + 13-band GeoTIFFs
-                |
-     EDA and data quality checks
-                |
-     Stratified split (seed 42)
-                |
-       Training-only augmentation
-                |
-  +-------------+------------+----------------+
-  |                          |                |
-ResNet50 RGB           EfficientNet-B0    ResNet50 13-band
-  |                          |                |
-  +-------------+------------+----------------+
-                |
-   Validation-selected best checkpoints
-                |
-       Held-out test evaluation
-                |
- Accuracy • Macro-F1 • Confusion matrices
- Grad-CAM • Prediction examples • Error audit
-                |
-   .pth weights + deployment_manifest.json
-                |
-     Streamlit web app on CPU
-                |
- Upload image → preprocess → predict → Top-3
+```mermaid
+flowchart TD
+    A[EuroSAT RGB and MSI] --> B[EDA and quality checks]
+    B --> C[Matched V1 splits and preprocessing]
+    C --> D[V1 RGB and MSI training]
+    E[Egyptian imagery] --> F[Reference labels and quality screening]
+    G[Separate 315 approved desert patches] --> H[RGB V2 grouped split and fine-tuning]
+    D --> H
+    D --> I[Held-out evaluation and Grad-CAM analysis]
+    H --> I
+    I --> J[Export checkpoints and manifests]
+    J --> K[Streamlit input compatibility and routing]
+    K --> L[RGB V2: 11 classes]
+    K --> M[MSI V1: 10 classes]
 ```
+
+The diagram describes the conceptual workflow; Grad-CAM examples are from V1. The Egyptian reference collection is distinct from the V2 desert package.
 
 ## Problem statement and objectives
 
@@ -94,7 +83,8 @@ Satellite imagery contains visual and spectral patterns useful for land-cover re
 
 **Objectives:**
 
-- Build a reproducible **10-class** supervised classification pipeline.
+- Build a reproducible **10-class V1** benchmark and extend RGB to **11 classes**.
+- Develop and assess Egyptian reference imagery and an approved desert extension.
 - Compare two RGB transfer-learning architectures on **identical held-out RGB test samples**.
 - Train a 13-channel multispectral model on the **paired** EuroSAT patches.
 - Evaluate accuracy, macro precision, macro recall, macro F1, and class-level confusion.
@@ -113,7 +103,7 @@ Satellite imagery contains visual and spectral patterns useful for land-cover re
 | Held-out test | 4,050 | 15% |
 | **Total** | **27,000** | **100%** |
 
-**Class order saved in every checkpoint:**
+**V1 class order (also retained as the first ten RGB V2 classes):**
 
 | Index | Class | Description |
 | ---: | --- | --- |
@@ -127,10 +117,37 @@ Satellite imagery contains visual and spectral patterns useful for land-cover re
 | 7 | `Residential` | Residential development |
 | 8 | `River` | Rivers |
 | 9 | `SeaLake` | Seas and lakes |
+| 10 | `DesertBareLand` | Desert and bare land (RGB V2 only) |
 
-`DesertBareLand` was added to the RGB V2 models. The original 10-class EuroSAT benchmark and the 13-band model use the class list above.
+`DesertBareLand` was added to the RGB V2 models. The original 10-class EuroSAT benchmark and the 13-band model use indices 0–9 only.
 
 The dataset's original images and archives are **not** committed to this repository. The notebook obtains the original data through the published source and `torchvision.datasets.EuroSAT`.
+
+## Egyptian dataset and desert extension
+
+The Egyptian Sentinel-2 collection was developed to study local land patterns beyond EuroSAT. Of 8,319 initial patches, 7,817 were selected from 23 satellite scenes. The four reference-label categories describe the collection, not a trained four-class classifier.
+
+| Reference category | Selected patches |
+| --- | ---: |
+| AgriculturalLand | 888 |
+| BuiltUp | 347 |
+| Desert | 5,929 |
+| WaterBodies | 653 |
+| **Total** | **7,817** |
+
+Desert accounts for 75.8% of selected patches. The selected metadata records distinct patch IDs and distinct pixel SHA-256 hashes; this does not establish geographic representativeness or absence of near-duplicates.
+
+### RGB V2 training package
+
+A **separate** desert package contains 315 approved images: 10 individually reviewed and 305 collectively approved after screening; five flagged candidates were excluded. RGB V2 retains the original EuroSAT partitions and adds desert images grouped by source scene.
+
+| Dataset | Train | Validation | Test | Total |
+| --- | ---: | ---: | ---: | ---: |
+| EuroSAT V1 | 18,900 | 4,050 | 4,050 | 27,000 |
+| DesertBareLand | 192 | 75 | 48 | 315 |
+| **RGB V2** | **19,092** | **4,125** | **4,098** | **27,315** |
+
+The full Egyptian collection and separately prepared V2 input archive are not included in this repository. Independent four-class Egyptian benchmark evaluation remains pending. See the [final presentation](docs/presentation/Final_Presentation.pptx) for collection methodology and visual examples.
 
 ## Methods and architectures
 
@@ -140,9 +157,13 @@ The dataset's original images and archives are **not** committed to this reposit
 | RGB comparison | ImageNet-pretrained **EfficientNet-B0** | 3 | 224×224 | `features[-2]`, `features[-1]`, classifier |
 | Multispectral extension | Modified ImageNet-pretrained **ResNet50** | 13 | 224×224 | 13-channel stem (`conv1`), `layer4`, final `fc` |
 
-Each architecture replaces the final classification head with a 10-class output layer. Multispectral ResNet50 initializes its 13-channel stem from the mean of the pretrained RGB kernels, repeated and rescaled as described in the notebook.
+In V1, each architecture replaces the final classification head with a 10-class output layer. Multispectral ResNet50 initializes its 13-channel stem from the mean of the pretrained RGB kernels, repeated and rescaled as described in the notebook.
 
 **The model architectures are not identical in optimization settings.** The RGB experiments use Adam with learning rate `1e-4`, while the multispectral experiment uses AdamW (`3e-4`, weight decay `1e-4`) and a validation-loss scheduler. The multispectral comparison is therefore a useful observed benchmark comparison, **not a strictly controlled proof** that spectral channels alone explain the improvement.
+
+### RGB V2 model extension
+
+Both RGB architectures are initialized from verified V1 checkpoints, retain the original ten classifier rows, and add a new desert output. Class-weighted fine-tuning addresses the smaller desert training class. ResNet50 has 23.53M parameters in V1, EfficientNet-B0 4.02M, and multispectral ResNet50 23.56M. Parameter count does not establish inference speed.
 
 ## Data preparation and reproducibility
 
@@ -192,9 +213,9 @@ The saved run audit reports `evaluation: PASSED`, `checkpoint_hashes_verified: t
 
 ## Training and evaluation methodology
 
-**Training:** supervised multiclass cross-entropy. The checkpoints are selected using **validation loss**, not test-set accuracy. The RGB baseline and EfficientNet use transfer learning and validation-based early stopping. The multispectral model also uses a `ReduceLROnPlateau` scheduler.
+**V1 training:** supervised multiclass cross-entropy. The checkpoints are selected using **validation loss**, not test-set accuracy. The RGB baseline and EfficientNet use transfer learning and validation-based early stopping. The multispectral model also uses a `ReduceLROnPlateau` scheduler.
 
-**Evaluation:** one fixed held-out set of 4,050 samples for each model. The notebook reports:
+**V1 evaluation:** one fixed held-out set of 4,050 samples for each model. The notebook reports:
 
 - Test accuracy.
 - Macro precision, macro recall, and macro F1.
@@ -205,7 +226,11 @@ The saved run audit reports `evaluation: PASSED`, `checkpoint_hashes_verified: t
 
 **Accuracy** is correct predictions / test images. **Macro F1** gives every class equal weight when averaging per-class F1 scores.
 
+**RGB V2 training:** class-weighted fine-tuning, batch size 32, learning rate `1e-4`, up to 20 epochs and early-stopping patience 5. Checkpoint selection uses validation loss; best epochs were 13 (ResNet50) and 3 (EfficientNet-B0). The V2 test set contains 4,098 samples.
+
 ## Final experimental results
+
+### V1 — EuroSAT benchmark (10 classes)
 
 **Source of truth:** `Web_App/final_test_metrics.csv` and `Web_App/deployment_manifest.json` from `run_20261121_003103_UTC`.
 
@@ -221,6 +246,29 @@ The multispectral ResNet50 achieved the highest observed EuroSAT test accuracy i
 
 Previous notebook versions reported slightly different results; the table above refers **only to the final validated run**. The optional native-64×64 ablation has been removed from the final notebook; the main RGB input pipeline continues to resize 64×64 to 224×224.
 
+### RGB V2 — extended benchmark (11 classes)
+
+Source: [RGB V2 test summary](Web_App/checkpoints/v2/rgb_test_summary.json) and final presentation.
+
+| Model | Test samples | Accuracy | Macro precision | Macro recall | Macro F1 | Best epoch |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ResNet50 RGB V2 | 4,098 | **98.44%** | 98.48% | 98.56% | **98.52%** | 13 |
+| EfficientNet-B0 RGB V2 | 4,098 | 97.39% | 97.05% | 97.55% | 97.29% | 3 |
+
+V1 and V2 differ in class count, test membership and training settings; their scores should not be treated as a controlled comparison.
+
+### DesertBareLand held-out results
+
+| Metric | ResNet50 V2 | EfficientNet-B0 V2 |
+| --- | ---: | ---: |
+| True positives | 48/48 | 48/48 |
+| False positives | 0 | 3 |
+| Precision | 100% | 94.12% |
+| Recall | 100% | 100% |
+| F1 | 100% | 96.97% |
+
+These results apply only to the 48 actual desert samples in the V2 test set and do not demonstrate universal desert recognition.
+
 ## Interpretability and error analysis
 
 The notebook includes:
@@ -235,31 +283,46 @@ Grad-CAM helps visualize regions relevant to a prediction but is **not** a proof
 ## Repository organization
 
 ```text
-Land-Type-Classification/
-├── Land_Type_Classification_Final.ipynb   # Training, plots, metrics and saved outputs
-├── README.md                              # Full project documentation (this file)
-├── Land_Intelligence_V2_RGB_Colab.ipynb    # 11-class RGB training notebook
+NHA-5-305/
 ├── .gitignore
-├── .streamlit/
-│   └── config.toml                        # Theme and upload limits
+├── .streamlit/config.toml
+├── README.md
+├── Land_Type_Classification_Final.ipynb
+├── Land_Intelligence_V2_RGB_Colab.ipynb
+├── STREAMLIT_DEPLOYMENT_GUIDE_EN.md
+├── VERIFICATION_REPORT.md
+├── docs/
+│   ├── presentation/Final_Presentation.pptx
+│   └── infographic/Project_Infographic.png
 └── Web_App/
-    ├── app.py                             # Streamlit user interface
-    ├── inference.py                       # PyTorch / TIFF preprocessing and prediction
-    ├── requirements.txt                   # CPU-oriented deployment dependencies
-    ├── deployment_manifest.json           # File hashes and model metadata
-    ├── final_test_metrics.csv             # Final benchmark numbers
-    ├── final_run_audit.json               # Validation summary
-    ├── verify_package.py                  # Real checkpoint smoke tests
+    ├── app.py
+    ├── inference.py
+    ├── image_upload.py
+    ├── location_imagery.py
+    ├── location_tab.py
+    ├── batch_inference.py
+    ├── batch_analytics.py
+    ├── smart_review.py
+    ├── requirements.txt
+    ├── README.md
+    ├── BATCH_CLASSIFICATION_GUIDE.md
+    ├── deployment_manifest.json
+    ├── final_test_metrics.csv
+    ├── final_run_audit.json
+    ├── verify_package.py
     ├── tests/
-    │   └── test_inference.py              # Unit and integration tests
     └── checkpoints/
-        ├── best_resnet50_eurosat.pth
         ├── best_efficientnet_b0_eurosat_two_blocks.pth
+        ├── best_resnet50_eurosat.pth
         ├── best_resnet50_eurosat_multispectral.pth
-        └── v2/                             # RGB V2 checkpoint files and manifest
+        └── v2/
+            ├── efficientnet_b0_11class_rgb/best.pth
+            ├── resnet50_11class_rgb/best.pth
+            ├── rgb_test_summary.json
+            └── v2_export_manifest.json
 ```
 
-The repository includes the model checkpoints as regular Git files. The RGB V2 weights are under `Web_App/checkpoints/v2/`. The deployed app uses `Web_App/` and `.streamlit/config.toml`.
+Five trained checkpoint files are included. See the [deployment guide](STREAMLIT_DEPLOYMENT_GUIDE_EN.md), [verification report](VERIFICATION_REPORT.md), and [batch guide](Web_App/BATCH_CLASSIFICATION_GUIDE.md).
 
 ## Running the web application
 
@@ -268,6 +331,13 @@ The repository includes the model checkpoints as regular Git files. The RGB V2 w
 - Python **3.11**, 64-bit (recommended for reproducible CPU installation).
 - Internet on first setup to install dependencies.
 - The two RGB V2 checkpoints and the 13-band checkpoint included in the repository.
+
+Clone the official repository if needed:
+
+```bash
+git clone https://github.com/nhahub/NHA-5-305.git
+cd NHA-5-305
+```
 
 From the **repository root**:
 
@@ -294,11 +364,11 @@ Do not use an ordinary smartphone photo to validate EuroSAT classification accur
 
 ## Deploying to Streamlit Community Cloud
 
-**Community Cloud** runs this app from **your GitHub repository**; no Docker, Hugging Face Spaces, Colab, or continuously running personal computer is necessary. Public deployment remains to be verified on your actual account.
+**Community Cloud** runs this app from **your GitHub repository**; no Docker, Hugging Face Spaces, Colab, or continuously running personal computer is necessary. The project has a [published application](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/).
 
 ### GitHub preparation
 
-Use `git push` to publish the feature branch. Each checkpoint is below GitHub's 100 MiB per-file limit. GitHub can warn about the ResNet50 weights because they exceed 50 MiB.
+Use `git push` to publish your changes to the intended deployment branch. Each checkpoint is below GitHub's 100 MiB per-file limit. GitHub can warn about the ResNet50 weights because they exceed 50 MiB.
 
 ### Cloud deployment form
 
@@ -312,11 +382,11 @@ Use `git push` to publish the feature branch. Each checkpoint is below GitHub's 
 
 Streamlit discovers `Web_App/requirements.txt` beside the selected entrypoint. The configuration at `.streamlit/config.toml` is at the repository root, as required by Community Cloud.
 
-**Deployment status:** The app's *model inference code* has been tested locally with the actual checkpoints and a simulated interface test; **a live Streamlit web server and public Community Cloud deployment have not yet been verified** in the artifact-building environment. See `STREAMLIT_DEPLOYMENT_GUIDE_AR.md` and `VERIFICATION_REPORT.md` for clear next steps.
+**Deployment status:** the final presentation documents public application rehearsal with RGB and location inputs. The historical [V1 verification report](VERIFICATION_REPORT.md) covers its original scope (three matching hashes and six automated checks), not a new five-model verification or a guarantee of ongoing cloud availability. See the [English deployment guide](STREAMLIT_DEPLOYMENT_GUIDE_EN.md).
 
 ## Checkpoint integrity
 
-Every `.pth` file was generated by the completed notebook and stores:
+The exported checkpoint packages are documented in the notebooks and manifests, including:
 
 - `model_state_dict` (trained weights)
 - Architecture and input channel count
@@ -342,6 +412,8 @@ The notebook is a **research/training artifact**, not a prerequisite for running
 
 **Do not rerun training just to deploy the website.** The verified, supplied checkpoints are sufficient. GPU training takes considerable time, whereas CPU prediction runs from saved model files.
 
+For RGB V2, follow [the V2 Colab notebook](Land_Intelligence_V2_RGB_Colab.ipynb) using its separately prepared input archive and verified V1 checkpoints. The archive is not committed here; full V2 retraining requires access to it. Published inference does not require this archive.
+
 ## Input specifications and limitations
 
 | Property | RGB models | Multispectral model |
@@ -351,14 +423,16 @@ The notebook is a **research/training artifact**, not a prerequisite for running
 | Normalization | Checkpoint ImageNet mean/std | Training-only mean/std stored inside checkpoint |
 | Resolution | Resized to 224×224 | Resampled to 224×224 |
 | Expected source | EuroSAT-style RGB satellite patch | EuroSAT-compatible original Sentinel-2 13-band TIFF |
-| Model output | 1 of 10 EuroSAT classes + Top 3 | Same 10 EuroSAT classes + Top 3 |
+| Model output | 1 of 11 RGB V2 classes + Top 3 | 1 of 10 EuroSAT V1 classes + Top 3 |
 
 Additional qualifications:
+
+- **Limited desert evaluation:** 48 positive test patches; near-duplicate and spatial-overlap checks remain unverified for V2, and EuroSAT uses image-level splits.
 
 - **No verified geographic transfer:** The held-out EuroSAT split does not prove generalization to independent Egyptian scenes or different countries.
 - **Domain shift:** Spatial resolution, season, sensor, atmospheric correction and channel scaling can change predictions.
 - **Missing `B10`:** Many Sentinel-2 Level-2A products lack band B10. Do not invent missing channels to fit the multispectral model.
-- **Unknown class:** The model always chooses among the ten known categories, even for unsupported terrain like desert.
+- **Unknown class:** Models choose among supported categories even for out-of-distribution inputs. DesertBareLand is supported by RGB V2 only, not MSI V1.
 - **Uncalibrated scores:** A 99% softmax output is not a statistical guarantee of being correct.
 - **No segmentation:** This is **patch classification**, not per-pixel semantic segmentation or mapping a large geographic area.
 - **No new Egyptian benchmark:** A future optional Egypt evaluation would need independently checked labels and matched inputs; it is **not** part of the reported EuroSAT accuracy.
@@ -414,9 +488,29 @@ python -m unittest discover -s Web_App/tests -v
 python Web_App/verify_package.py
 ```
 
-See [`SMART_REVIEW_VERIFICATION.md`](SMART_REVIEW_VERIFICATION.md) for the implementation
-scope, test results, and verification limitations.
+See the [batch classification guide](Web_App/BATCH_CLASSIFICATION_GUIDE.md) and [Smart Review test source](Web_App/tests/test_smart_review.py) for documented usage and test coverage.
 
+
+## Future work
+
+- Independent geographic evaluation on Egyptian locations and more diverse geographically reviewed data.
+- Extend multispectral classification to DesertBareLand using compatible, independently reviewed spectral inputs.
+- Calibrate model scores and assess domain shift and unknown-class handling.
+- Investigate large-area land-cover mapping and semantic segmentation as separate tasks.
+
+## Team members & contributions
+
+**DEPI Graduation Project · NHA-5-305**
+
+| Team member | Role | Contributions |
+| --- | --- | --- |
+| **Mohamed Fathy Elsayed Youssef** | **Team Leader & RGB Model Development** | Team coordination, transfer learning, RGB ResNet50 and EfficientNet-B0, training strategy and RGB V2 extension. |
+| Mohamed Masoud Saleh Masoud | Data Collection & Exploration | EuroSAT and Egyptian imagery collection, dataset exploration, class distribution and quality assessment. |
+| Mohamed Elshahat Rizk Jafar | Deployment & Final Product | Streamlit application, checkpoint integration, inference and model routing, deployment, repository organization and application testing. |
+| Mohamed Nasser Elden Abdelfattah Ahmed Alam | Data Preparation & Engineering | Cleaning, labeling, class mapping, preprocessing, augmentation, dataset integration, splitting and DataLoaders. |
+| Menna Allah Mahmoud Ali Abdelrazek | Multispectral & Model Evaluation | 13-band model development, experimental metrics, model comparison, confusion matrices, error analysis and Grad-CAM. |
+
+**Supervisor:** Eng. Eslam Elready. We acknowledge the Digital Egypt Pioneers Initiative, EuroSAT authors and the Copernicus Sentinel-2 programme.
 
 ## References and acknowledgements
 
