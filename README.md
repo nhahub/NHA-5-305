@@ -11,7 +11,7 @@
 
 **Supervisor:** Eng. Eslam Elready
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-16836b)](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) [![Presentation](https://img.shields.io/badge/Final_Presentation-PPTX-cc6633)](docs/presentation/Final_Presentation.pptx) [![Infographic](https://img.shields.io/badge/Project_Infographic-PNG-157a9c)](docs/infographic/Project_Infographic.png)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-16836b)](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) [![Presentation](https://img.shields.io/badge/Final_Presentation-PPTX-cc6633)](docs/presentation/Final_Presentation.pptx) [![Infographic](https://img.shields.io/badge/Project_Infographic-PNG-157a9c)](docs/infographic/Project_Infographic.png) [![Proposal](https://img.shields.io/badge/Project_Proposal-PDF-6741a5)](docs/proposal/Project_Proposal.pdf)
 
 ## Project deliverables
 
@@ -20,6 +20,7 @@
 | **Live application** | [Open Streamlit](https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/) |
 | Final defense presentation (V4.1, 22 slides) | [Download PowerPoint](docs/presentation/Final_Presentation.pptx) |
 | Project infographic | [View full-resolution PNG](docs/infographic/Project_Infographic.png) |
+| **Project Proposal** | [View PDF on GitHub](docs/proposal/Project_Proposal.pdf) · [Google Drive](https://drive.google.com/drive/folders/1iWDkz5IqcSncuI1d19qb5Ix-a5Q5qt1a?usp=sharing) |
 | Google Drive — shared folder 1 | [Open Google Drive folder](https://drive.google.com/drive/folders/16wndlttlNCmKbfK4BYBBtukZjKvoNM7O?usp=sharing) |
 | Google Drive — shared folder 2 | [Open Google Drive folder](https://drive.google.com/drive/folders/1kxhV-tRmP47YbsbRq3RS6XngZJ6bJ_sm?usp=drive_link) |
 | V1 research notebook | [Open notebook](Land_Type_Classification_Final.ipynb) |
@@ -309,7 +310,8 @@ NHA-5-305/
 ├── VERIFICATION_REPORT.md
 ├── docs/
 │   ├── presentation/Final_Presentation.pptx
-│   └── infographic/Project_Infographic.png
+│   ├── infographic/Project_Infographic.png
+│   └── proposal/Project_Proposal.pdf
 └── Web_App/
     ├── app.py
     ├── inference.py
