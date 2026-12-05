@@ -21,8 +21,8 @@
 | Final defense presentation (V4.1, 22 slides) | [Download PowerPoint](docs/presentation/Final_Presentation.pptx) |
 | Project infographic | [View full-resolution PNG](docs/infographic/Project_Infographic.png) |
 | **Project Proposal** | [View PDF on GitHub](docs/proposal/Project_Proposal.pdf) · [Google Drive](https://drive.google.com/drive/folders/1iWDkz5IqcSncuI1d19qb5Ix-a5Q5qt1a?usp=sharing) |
-| Google Drive — shared folder 1 | [Open Google Drive folder](https://drive.google.com/drive/folders/16wndlttlNCmKbfK4BYBBtukZjKvoNM7O?usp=sharing) |
-| Google Drive — shared folder 2 | [Open Google Drive folder](https://drive.google.com/drive/folders/1kxhV-tRmP47YbsbRq3RS6XngZJ6bJ_sm?usp=drive_link) |
+| Project Infographic — Google Drive | [Open Google Drive folder](https://drive.google.com/drive/folders/16wndlttlNCmKbfK4BYBBtukZjKvoNM7O?usp=sharing) |
+| Presentation — Google Drive | [Open Google Drive folder](https://drive.google.com/drive/folders/1kxhV-tRmP47YbsbRq3RS6XngZJ6bJ_sm?usp=drive_link) |
 | V1 research notebook | [Open notebook](Land_Type_Classification_Final.ipynb) |
 | RGB V2 notebook | [Open notebook](Land_Intelligence_V2_RGB_Colab.ipynb) |
 | Application documentation | [Web app guide](Web_App/README.md) |
