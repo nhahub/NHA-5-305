@@ -1,202 +1,391 @@
-# Deployment Guide — Land Type Classification (GitHub + Streamlit Community Cloud)
+# Deployment Guide — Land Type Classification
 
-For Land Intelligence V2, follow the [current setup and deployment steps](README.md#running-the-web-application). V2 includes two additional RGB checkpoints under `Web_App/checkpoints/v2/` as regular Git files. The guide below documents the original `feature/final-project` release.
+## GitHub + Streamlit Community Cloud
 
-**Project:** DEPI graduation project, Land Type Classification Using Deep Learning and Satellite Imagery  
-**GitHub repository:** https://github.com/nhahub/NHA-5-305  
-**Prepared branch:** `feature/final-project`  
-**Main application:** `Web_App/app.py`  
-**Recommended Python:** 3.11  
-**Checkpoint storage:** Regular Git binary files (**no Git LFS required**)  
-**Status:** Local verification passed. GitHub publication, pull request merge and public deployment are pending until completed and checked on the owner's accounts.
+**Project:** Land Type Classification Using Deep Learning and Sentinel-2 Satellite Imagery<br>
+**Program:** Digital Egypt Pioneers Initiative (DEPI) — Round 5<br>
+**Track:** AI & Data Science<br>
+**Team:** NHA-5-305<br>
+**Supervisor:** Eng. Eslam Elready<br>
+**Release:** Land Intelligence V2<br>
+**Last Updated:** December 7, 2026<br>
+**Repository:** https://github.com/nhahub/NHA-5-305<br>
+**Branch:** main<br>
+**Application Entrypoint:** Web_App/app.py<br>
+**Recommended Python:** 3.11<br>
+**Deployment Status:** Published<br>
 
-This guide is written for the actual project structure and Git history. It does not require Docker, Hugging Face Spaces, Google Colab, retraining or a running personal computer after deployment.
+**Live Application:**
 
-## 1. Verify the repository layout
+https://land-type-classification-nqxkpyxkjhvslp6tx7hssl.streamlit.app/
 
-```text
-NHA-5-305/
-├── Land_Type_Classification_Final.ipynb
-├── README.md
-├── .gitignore
-├── .streamlit/
-│   └── config.toml
-├── STREAMLIT_DEPLOYMENT_GUIDE_EN.md
-├── VERIFICATION_REPORT.md
-└── Web_App/
-    ├── app.py
-    ├── inference.py
-    ├── requirements.txt
+---
+
+## 1. Deployment Overview
+
+The project provides an end-to-end satellite land-cover classification system using trained deep learning models and an interactive Streamlit web application.
+
+The final application supports:
+
+- Automatic image-type detection and compatible model routing.
+- RGB image classification with 11 land-cover classes.
+- Multispectral classification using 13 spectral bands and 10 classes.
+- Location-based classification using coordinates or Google Maps pins.
+- Batch RGB image classification.
+- Multi-model comparison and Smart Review.
+- Top-3 predictions and CSV result exports.
+
+The deployed application uses saved PyTorch checkpoints for CPU inference.
+
+Model retraining, Google Colab, GPU hardware, and downloading the original training datasets are not required for application inference.
+
+---
+
+## 2. System Requirements
+
+| Component | Requirement |
+|---|---|
+| Python | 3.11 recommended |
+| Operating System | Windows or Linux |
+| Inference Device | CPU |
+| Deep Learning Framework | PyTorch |
+| Web Framework | Streamlit |
+| Image Processing | Torchvision, Pillow, Rasterio |
+| Data Processing | NumPy, Pandas |
+| Version Control | Git |
+| Deployment Platform | Streamlit Community Cloud |
+| Dependencies | Web_App/requirements.txt |
+
+Internet access is required for dependency installation and online location imagery retrieval.
+
+A GPU is not required for application inference.
+
+---
+
+## 3. Repository Structure
+
+    NHA-5-305/
+    ├── .streamlit/
+    │   └── config.toml
+    ├── docs/
+    │   ├── documentation/
+    │   │   └── Project_Documentation.pdf
+    │   ├── proposal/
+    │   │   └── Project_Proposal.pdf
+    │   ├── presentation/
+    │   │   └── Final_Presentation.pptx
+    │   └── infographic/
+    │       └── Project_Infographic.png
+    ├── Web_App/
+    │   ├── app.py
+    │   ├── inference.py
+    │   ├── image_upload.py
+    │   ├── location_imagery.py
+    │   ├── location_tab.py
+    │   ├── batch_inference.py
+    │   ├── batch_analytics.py
+    │   ├── smart_review.py
+    │   ├── requirements.txt
+    │   ├── README.md
+    │   ├── BATCH_CLASSIFICATION_GUIDE.md
+    │   ├── deployment_manifest.json
+    │   ├── final_test_metrics.csv
+    │   ├── final_run_audit.json
+    │   ├── verify_package.py
+    │   ├── tests/
+    │   └── checkpoints/
+    ├── Land_Type_Classification_Final.ipynb
+    ├── Land_Intelligence_V2_RGB_Colab.ipynb
     ├── README.md
-    ├── deployment_manifest.json
-    ├── final_test_metrics.csv
-    ├── final_run_audit.json
-    ├── verify_package.py
-    ├── tests/
-    │   └── test_inference.py
-    └── checkpoints/
-        ├── best_resnet50_eurosat.pth
-        ├── best_efficientnet_b0_eurosat_two_blocks.pth
-        └── best_resnet50_eurosat_multispectral.pth
-```
+    ├── VERIFICATION_REPORT.md
+    ├── STREAMLIT_DEPLOYMENT_GUIDE_EN.md
+    └── .gitignore
 
-The original EuroSAT images and dataset archives are **not** part of the deployment repository. Streamlit loads the trained weights directly; it does not run the research notebook or train new models.
+---
 
-## 2. Model checkpoints and GitHub file limits
+## 4. Model Checkpoints
 
-The three checkpoint files are committed as regular Git blobs, **not Git LFS pointers**:
+The repository contains five trained model checkpoints.
 
-| Checkpoint | Size (bytes) | Approximate size |
-| --- | ---: | ---: |
-| `best_efficientnet_b0_eurosat_two_blocks.pth` | 16,374,631 | 15.62 MiB |
-| `best_resnet50_eurosat.pth` | 94,428,715 | 90.05 MiB |
-| `best_resnet50_eurosat_multispectral.pth` | 94,640,191 | 90.26 MiB |
+| Model | Version | Input Channels | Classes |
+|---|---|---:|---:|
+| ResNet50 RGB | V1 | 3 | 10 |
+| EfficientNet-B0 RGB | V1 | 3 | 10 |
+| ResNet50 Multispectral | V1 | 13 | 10 |
+| ResNet50 RGB | V2 | 3 | 11 |
+| EfficientNet-B0 RGB | V2 | 3 | 11 |
 
-Total checkpoint storage is about **196 MiB**. GitHub warns about files larger than 50 MiB and blocks files larger than 100 MiB. The three current checkpoints are individually below the hard limit, so they can be pushed with regular Git. Binary weights make the repository larger; future changes to the weights should be planned carefully.
+Checkpoint locations:
 
-**Why not LFS?** An earlier attempt to upload these files via Git LFS failed because the repository's LFS budget was exceeded. The final feature branch was recreated to store the weights as normal Git files. **Do not reintroduce `.gitattributes` or LFS-tracking rules unless the team intentionally migrates storage and has an available LFS budget.**
+- `Web_App/checkpoints/best_resnet50_eurosat.pth`
+- `Web_App/checkpoints/best_efficientnet_b0_eurosat_two_blocks.pth`
+- `Web_App/checkpoints/best_resnet50_eurosat_multispectral.pth`
+- `Web_App/checkpoints/v2/resnet50_11class_rgb/best.pth`
+- `Web_App/checkpoints/v2/efficientnet_b0_11class_rgb/best.pth`
 
-Use command-line `git push`, not GitHub's browser file uploader, for these large binaries.
+The original V1 models are retained for reproducibility.
 
-## 3. Verify the application locally (Windows PowerShell)
+The final RGB application workflows use the extended V2 models, while multispectral classification uses the original 13-band V1 model.
 
-From the existing cloned repository:
+Model metadata and integrity information are recorded in:
 
-```powershell
-cd D:\NHA-5-305
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r Web_App\requirements.txt
-.\.venv\Scripts\python.exe Web_App\verify_package.py
-.\.venv\Scripts\python.exe -m unittest discover -s Web_App\tests -v
-.\.venv\Scripts\python.exe -m streamlit run Web_App\app.py
-```
+- `Web_App/deployment_manifest.json`
+- `Web_App/checkpoints/v2/v2_export_manifest.json`
 
-You can use an already configured Python 3.11 virtual environment instead of creating a new one. Activation is optional if you invoke the `.venv` Python executable directly. A GPU is not necessary for website inference.
+The five checkpoint paths were confirmed as tracked by Git on December 7, 2026.
 
-Open the local URL displayed by Streamlit, usually `http://localhost:8501`.
+---
 
-**Recorded local verification on November 21, 2026:**
+## 5. Local Installation
 
-- Three original checkpoints passed SHA256 verification and loaded successfully.
-- Synthetic RGB inference passed for ResNet50 RGB and EfficientNet-B0 RGB.
-- Synthetic 13-band TIFF processing and multispectral inference passed.
-- Both RGB models were exercised using real images through the locally launched browser app.
-- Real-image multispectral classification through the browser and public cloud deployment still require separate verification.
+These instructions apply when setting up the project on a new computer. An existing working environment does not need to be recreated.
 
-Synthetic smoke tests confirm that loading and prediction code work. They **do not** measure new classification accuracy.
+### Step 1 — Clone the repository
 
-## 4. Review the Git branch before pushing
+    git clone https://github.com/nhahub/NHA-5-305.git
+    cd NHA-5-305
 
-The project was cloned from the existing team repository. Its previous Git commits are preserved. The work is on `feature/final-project`; do **not** initialize a new repository or force-push over the team history.
+### Step 2 — Create a Python environment
 
-```powershell
-cd D:\NHA-5-305
-git remote -v
-git branch --show-current
-git status
-git log --oneline -7
-git ls-files "*.pth"
-git check-ignore Web_App\__pycache__\test.pyc
-```
+Windows PowerShell:
 
-Expected results:
+    py -3.11 -m venv .venv
 
-- `origin` points to `https://github.com/nhahub/NHA-5-305.git`.
-- The current branch is `feature/final-project`.
-- `git status` reports a clean working tree after documentation changes are committed.
-- Six project commits appear above the original repository history.
-- `git ls-files "*.pth"` shows exactly three checkpoint paths.
-- Python cache files are ignored.
+### Step 3 — Install dependencies
 
-The **previous LFS-backed history** was preserved locally under `backup/with-lfs`; it should not be pushed as a deployment branch. The active project branch does not need Git LFS.
+    .\.venv\Scripts\python.exe -m pip install --upgrade pip
+    .\.venv\Scripts\python.exe -m pip install -r Web_App\requirements.txt
 
-## 5. Publish the feature branch and open a pull request
+### Step 4 — Launch the application
 
-After replacing the documentation and checking the final changes, commit the documentation update. If it is still the last local commit and has never been pushed, amend it to retain the existing six-commit history:
+    .\.venv\Scripts\python.exe -m streamlit run Web_App\app.py
 
-```powershell
-git add README.md STREAMLIT_DEPLOYMENT_GUIDE_EN.md
-git rm -- STREAMLIT_DEPLOYMENT_GUIDE_AR.md
-git commit --amend --no-edit
-git status
-git push -u origin feature/final-project
-```
+Open the local URL displayed in the terminal:
 
-> The `git rm` command applies to the **old Arabic deployment guide**, which is being replaced by this English version. If the old file was already removed, skip that command. Review the remaining secondary documentation before publishing: `Web_App/README.md` and `VERIFICATION_REPORT.md` may still contain historical Git LFS wording and should be updated to reflect regular Git storage.
+    http://localhost:8501
 
-If GitHub requests authentication, use the browser login for an account with **write permission** to `nhahub/NHA-5-305`. Configuring Git's user name and email does not itself grant access.
+The trained checkpoints are loaded directly during inference.
 
-If the push succeeds, open the repository at https://github.com/nhahub/NHA-5-305, switch to `feature/final-project`, and create a **pull request into `main`**. Review the six commits, the files and the checkpoint size warnings, then have an authorized collaborator merge it.
+---
 
-Do not use `git push --force`, delete the existing repository, or overwrite its previous commit history.
+## 6. Application Workflows
 
-If the push is rejected for permissions, ask an administrator of the team repository for access or use a permitted fork-and-pull-request workflow. Do not share passwords or access tokens in chat.
+### 6.1 Single Image Classification
 
-## 6. Deploy the Streamlit app
+1. Open the Classify an Image interface.
+2. Upload a supported RGB image or compatible 13-band TIFF.
+3. Allow the system to detect the input type and route it to a compatible model.
+4. Run classification.
+5. Review the predicted land-cover class and Top-3 scores.
 
-1. Go to https://share.streamlit.io/ and sign in with the GitHub account authorized to deploy from the repository.
-2. Ensure Streamlit has access to the `nhahub` owner/organization and repository. Streamlit Community Cloud requires **admin permissions** on the GitHub repository to deploy an app.
-3. Select **Create app** (the interface wording may vary), then choose the option to deploy an app from GitHub.
-4. Select the repository **`nhahub/NHA-5-305`**.
-5. Choose branch **`main`** after the pull request is merged. An authorized person may choose the feature branch for testing before merging.
-6. Set **Main file path** to **`Web_App/app.py`**.
-7. Under advanced settings, select **Python 3.11** if available.
-8. Deploy, then inspect both build and runtime logs.
+Manual neural-network selection is not required in the normal single-image workflow.
 
-The application dependencies are in `Web_App/requirements.txt`, next to `app.py`. The application configuration is in the repository-root `.streamlit/config.toml`. The web app loads real model checkpoints from `Web_App/checkpoints/`; no dataset download or retraining should occur during startup.
+### 6.2 Multispectral Classification
 
-Streamlit Community Cloud resource availability depends on the account and environment. A successful local CPU test does **not** guarantee that all three checkpoints fit within the free cloud runtime's memory. Diagnose actual failures from the logs.
+1. Upload a compatible 13-band Sentinel-2 or EuroSAT GeoTIFF.
+2. Confirm spectral band ordering and pixel scale when required.
+3. Run classification.
+4. Review the predicted class.
 
-## 7. Validate the public deployment
+The multispectral model supports the original ten EuroSAT categories.
 
-Do not add a live-demo URL to the README until the public app is accessible and has passed browser testing.
+Images with incompatible channel counts must not be treated as valid 13-band inputs.
 
-1. Open the published `*.streamlit.app` URL in Chrome, preferably also from a separate device or private window.
-2. Upload a genuine EuroSAT-style RGB JPEG/PNG image, choose **ResNet50 RGB** and classify it.
-3. Repeat the RGB test using **EfficientNet-B0 RGB**.
-4. Upload a valid **13-band Sentinel-2/EuroSAT-compatible GeoTIFF** and test **ResNet50 Multispectral**. Verify channel order, pixel value scale and format first.
-5. Confirm the predicted class, confidence score and top-three predictions are displayed without an exception.
-6. Try an invalid file and check that the UI provides a clear validation error rather than failing silently.
-7. Check that the app does not need the notebook, EuroSAT archives, Google Drive, an attached GPU or a local computer to remain running.
+### 6.3 Location Classification
 
-The model predicts one of **10 EuroSAT classes**; `Desert` is not a supported class. Softmax scores are not calibrated guarantees of correctness, and the EuroSAT test results should not be represented as verified performance on Egypt-specific satellite images.
+1. Open Classify a Location.
+2. Enter geographic coordinates or a supported Google Maps pin.
+3. Retrieve recent Sentinel-2 RGB imagery.
+4. Run land-cover classification.
+5. Review the retrieved image and prediction.
 
-After successful testing, replace the README's demo placeholder with the real public URL.
+Location classification depends on imagery availability and online retrieval services.
 
-## 8. Troubleshooting
+### 6.4 Batch Classification
 
-| Symptom | Recommended check |
-| --- | --- |
-| `Permission denied` when pushing | Confirm the current GitHub account has write access to `nhahub/NHA-5-305`. |
-| GitHub warning for large `.pth` files | The two ResNet50 checkpoints exceed 50 MiB, so warnings are expected. Each must remain below the 100 MiB hard limit. |
-| `Repository exceeded its LFS budget` | Verify the active branch uses normal Git files and does not track checkpoints through LFS. Do not push the old `backup/with-lfs` branch. |
-| Streamlit cannot find the app | Use `Web_App/app.py` as the entrypoint, not `app.py` at the repository root. |
-| `ModuleNotFoundError` | Check that `Web_App/requirements.txt` is present and that Python 3.11 was selected. |
-| Checkpoint not found | Inspect the three full `.pth` files under `Web_App/checkpoints/` in the merged branch. |
-| `SHA256 mismatch` | The weights may be incomplete, altered or mixed with a manifest from another run. Restore matching originals; do not bypass integrity checks. |
-| 12-band TIFF input | The multispectral model requires exactly 13 bands, including B10 in the expected order. Never fabricate missing bands. |
-| Incorrect spectral band order | Check TIFF descriptions and scale. The preprocessing expects the saved 13-band order and statistics. |
-| Cloud memory or CPU limit | Review Streamlit logs and resource limits. The app loads models on CPU, but availability is not guaranteed. |
-| No deploy permission for a team repository | Ask a repository administrator to connect the organization and deploy it, or grant the required permission. |
+1. Open the batch classification interface.
+2. Upload multiple compatible RGB images or a ZIP archive.
+3. Run batch inference.
+4. Review the classification results and summary analytics.
+5. Export available results to CSV.
 
-## 9. Final project handover checklist
+### 6.5 Smart Review
 
-- [ ] All six project commits are present on GitHub, with the original team history intact.
-- [ ] The pull request is reviewed and merged into `main`.
-- [ ] All three model checkpoints are present as complete regular Git files.
-- [ ] Checkpoint SHA256 verification and unit tests pass on the final source tree.
-- [ ] A local Streamlit browser test succeeds for both RGB models and the multispectral pathway is evaluated with a real 13-band TIFF.
-- [ ] Streamlit Community Cloud deployment succeeds and the public URL is recorded.
-- [ ] Live RGB and multispectral inference is tested on the hosted app.
-- [ ] The verified live URL and a screenshot are added to the project documentation.
-- [ ] No credentials, virtual environments, Python caches, or original dataset archives are committed.
+The multi-model comparison workflow evaluates the same RGB images using both V2 RGB models.
 
-## 10. Official references
+The system identifies:
 
-- [GitHub: About large files](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
-- [Streamlit: Deploy your app](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
-- [Streamlit: File organization](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/file-organization)
-- [Streamlit: App dependencies](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies)
-- [Streamlit: Connecting GitHub](https://docs.streamlit.io/deploy/streamlit-community-cloud/get-started/connect-your-github-account)
+- Model agreement.
+- Model disagreement.
+- Partial model failure.
+- Complete model failure.
+- Optional score-based review conditions.
 
-**Final note:** The app is a deployment of already evaluated EuroSAT classification models. Public availability, cloud-resource compatibility and real multispectral browser inference must be verified after deployment; this document does not claim they are already complete.
+Disagreements and failures are flagged for human review.
+
+Model agreement does not establish prediction correctness.
+
+---
+
+## 7. Streamlit Community Cloud Deployment
+
+The application is already published. The following instructions support future maintenance or redeployment.
+
+1. Open https://share.streamlit.io/
+2. Sign in using an authorized GitHub account.
+3. Select the application repository.
+4. Configure the application using the settings below.
+5. Deploy the application and inspect the build logs.
+6. Verify application startup and supported classification workflows.
+
+| Deployment Setting | Value |
+|---|---|
+| Repository | nhahub/NHA-5-305 |
+| Branch | main |
+| Main File Path | Web_App/app.py |
+| Recommended Python | 3.11 |
+| Requirements File | Web_App/requirements.txt |
+| Configuration | .streamlit/config.toml |
+| Inference Device | CPU |
+
+The deployment environment must have access to the repository and required checkpoint files.
+
+No Docker container, separate backend server, or continuously running personal computer is required.
+
+---
+
+## 8. Model Storage and Resource Management
+
+The project uses saved PyTorch checkpoint files stored within the Git repository.
+
+The application uses CPU inference and loads selected models as required to reduce unnecessary memory consumption.
+
+The multi-model comparison workflow runs models sequentially to reduce peak memory requirements.
+
+Do not:
+
+- Replace checkpoints with files from unrelated training runs.
+- Mix checkpoints with incompatible manifests.
+- Bypass checkpoint integrity validation.
+- Commit private credentials or API keys.
+- Upload unnecessary datasets or virtual environments.
+- Rewrite the existing Git history using force-push.
+
+Streamlit Community Cloud resource limits and application availability depend on the hosting environment.
+
+---
+
+## 9. Testing and Verification
+
+Run the following commands in a compatible Python environment.
+
+### Automated tests
+
+    python -m unittest discover -s Web_App/tests -v
+
+### Checkpoint verification
+
+    python Web_App/verify_package.py
+
+### Check tracked model files
+
+    git ls-files "*.pth"
+
+### Check Git status
+
+    git status
+
+The verification script's checkpoint scope must be reviewed before interpreting its results as validation of all five models.
+
+### Recorded Verification Status
+
+| Verification Area | Status |
+|---|---|
+| Five checkpoint files tracked in Git | Confirmed |
+| Historical V1 checkpoint verification | Passed |
+| Historical V1 automated tests | Six passed |
+| Latest Smart Review tests | 11/11 passed |
+| Final application workflows | Team-confirmed |
+| Public deployment | Published |
+| Complete final automated test rerun | Blocked by local dependencies |
+| Final five-checkpoint integrity rerun | Not independently reverified |
+
+The December 7, 2026 local test attempt encountered missing torch and rasterio dependencies under Python 3.14.
+
+These import errors prevented four test modules from executing. They do not establish application logic defects.
+
+See [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md) for detailed results and verification limitations.
+
+---
+
+## 10. Troubleshooting
+
+| Issue | Recommended Action |
+|---|---|
+| Python dependency errors | Use Python 3.11 and install the supplied requirements. |
+| Missing torch or rasterio | Install dependencies in the intended Python environment. |
+| Missing checkpoint | Check the checkpoint directory and Git-tracked paths. |
+| Checkpoint integrity mismatch | Restore the matching checkpoint and manifest. |
+| Unsupported image format | Upload a supported RGB image or compatible TIFF. |
+| Invalid TIFF channel count | Use compatible imagery with exactly 13 spectral bands. |
+| Location imagery unavailable | Check coordinates, internet access and imagery availability. |
+| Cloud memory limitations | Inspect runtime logs and model-loading behavior. |
+| Application startup failure | Check the entrypoint, dependencies and Streamlit configuration. |
+| GitHub permission error | Confirm repository access and authorization. |
+
+---
+
+## 11. Final Handover Checklist
+
+- [x] Source code available in the team repository.
+- [x] Original V1 and RGB V2 notebooks included.
+- [x] Five trained checkpoint paths tracked by Git.
+- [x] Public Streamlit application published.
+- [x] Automatic model routing implemented.
+- [x] Final application features tested according to the team.
+- [x] Final presentation prepared.
+- [x] Project infographic prepared.
+- [x] Project proposal prepared.
+- [x] Project documentation prepared.
+- [ ] Complete final automated test suite reverified in a compatible environment.
+- [ ] Final five-checkpoint integrity rerun independently verified.
+- [ ] Cloud performance and response times independently measured.
+
+---
+
+## 12. Known Limitations
+
+- RGB V2 supports 11 classes, while multispectral V1 supports 10 classes.
+- Benchmark results do not guarantee accuracy on independent Egyptian imagery.
+- Prediction scores are not calibrated probabilities.
+- The application performs satellite-patch classification, not pixel-level segmentation.
+- Location imagery availability depends on external services.
+- Application uptime and cloud performance are not guaranteed.
+- The original training datasets are not required for deployed inference.
+
+---
+
+## 13. Supporting Documentation
+
+- [Project README](README.md)
+- [Project Documentation](docs/documentation/Project_Documentation.pdf)
+- [Verification Report](VERIFICATION_REPORT.md)
+- [Project Proposal](docs/proposal/Project_Proposal.pdf)
+- [Final Presentation](docs/presentation/Final_Presentation.pptx)
+- [Project Infographic](docs/infographic/Project_Infographic.png)
+- [Web Application Guide](Web_App/README.md)
+- [Batch Classification Guide](Web_App/BATCH_CLASSIFICATION_GUIDE.md)
+
+### Official Technical References
+
+- Streamlit Documentation: https://docs.streamlit.io/
+- PyTorch Documentation: https://pytorch.org/docs/
+- GitHub Documentation: https://docs.github.com/
+- EuroSAT Dataset: https://github.com/phelber/EuroSAT
+
+---
+
+**Final Note:** This guide documents the final Land Intelligence V2
+application and its deployment configuration. Historical verification,
+team-confirmed testing and outstanding independent verification tasks
+are reported separately.
